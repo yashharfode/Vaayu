@@ -6,44 +6,35 @@ import { DEFAULT_USER_PROFILE, UserProfile } from '@/types/userProfile';
 import { CleanAirPlan } from '@/types/recommendation';
 import { Navbar } from '@/components/navigation/Navbar';
 import { MobileNav } from '@/components/navigation/MobileNav';
-import { AQIGauge } from '@/components/aqi/AQIGauge';
-import { PollutantGrid } from '@/components/aqi/PollutantCard';
-import { SevereSmogAlert } from '@/components/aqi/SevereSmogAlert';
-import { CleanAirPlanSummary } from '@/components/dashboard/CleanAirPlanSummary';
-import { DayPlannerTimeline } from '@/components/planner/DayPlannerTimeline';
+import { AQIHero } from '@/components/aqi/AQIHero';
+import { WhatShouldIDoNow } from '@/components/dashboard/WhatShouldIDoNow';
 import { TripImpactComparator } from '@/components/impact/TripImpactComparator';
-import { AssistantChat } from '@/components/assistant/AssistantChat';
+import { DayPlannerTimeline } from '@/components/planner/DayPlannerTimeline';
 import { IndoorAirSection } from '@/components/indoor/IndoorAirSection';
+import { PollutantDetails } from '@/components/aqi/PollutantDetails';
 import { CommunitySection } from '@/components/community/CommunitySection';
+import { AssistantChat } from '@/components/assistant/AssistantChat';
+import { DataTransparencyFooter } from '@/components/navigation/DataTransparencyFooter';
 import { ProfileModal } from '@/components/profile/ProfileModal';
+import { DemoScenarioModal } from '@/components/demo/DemoScenarioModal';
 import { DEMO_SCENARIOS } from '@/lib/demo/scenarios';
 import { generateDeterministicCleanAirPlan } from '@/lib/recommendations/engine';
-import {
-  Sparkles,
-  ArrowRight,
-  Shield,
-  Leaf,
-  Scale,
-  Calendar,
-  Home,
-  CheckCircle2,
-  AlertTriangle,
-  RotateCw,
-} from 'lucide-react';
+import { AlertTriangle, RotateCw, Sparkles, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 
 export default function HomePage() {
   const [city, setCity] = useState<string>('Delhi');
   const [activeScenarioId, setActiveScenarioId] = useState<string | undefined>(undefined);
-  const [activeTab, setActiveTab] = useState<'dashboard' | 'planner' | 'impact' | 'assistant' | 'indoor' | 'community'>('dashboard');
+  const [activeTab, setActiveTab] = useState<'home' | 'plan' | 'trips' | 'assistant' | 'indoor' | 'community'>('home');
   const [profile, setProfile] = useState<UserProfile>(DEFAULT_USER_PROFILE);
   const [isProfileOpen, setIsProfileOpen] = useState<boolean>(false);
+  const [isDemoModalOpen, setIsDemoModalOpen] = useState<boolean>(false);
 
   const [snapshot, setSnapshot] = useState<AirQualitySnapshot | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [apiError, setApiError] = useState<string | null>(null);
 
-  // Fetch or update air quality data
+  // Fetch telemetry
   useEffect(() => {
     let isMounted = true;
     setIsLoading(true);
@@ -64,7 +55,6 @@ export default function HomePage() {
         const data: AirQualitySnapshot = await res.json();
         if (isMounted) {
           setSnapshot(data);
-          // If a scenario provides profile overrides, apply them
           if (activeScenarioId) {
             const sc = DEMO_SCENARIOS.find((s) => s.id === activeScenarioId);
             if (sc?.profileOverride) {
@@ -74,7 +64,7 @@ export default function HomePage() {
         }
       } catch (err: any) {
         if (isMounted) {
-          setApiError(err.message || 'We could not retrieve the latest air-quality data.');
+          setApiError(err.message || 'We could not retrieve the latest air-quality reading.');
         }
       } finally {
         if (isMounted) setIsLoading(false);
@@ -87,65 +77,54 @@ export default function HomePage() {
     };
   }, [city, activeScenarioId]);
 
-  // Compute Clean-Air Plan deterministically whenever snapshot or profile changes
+  // Compute Clean-Air Plan deterministically
   const cleanAirPlan: CleanAirPlan | null = useMemo(() => {
     if (!snapshot) return null;
     return generateDeterministicCleanAirPlan(snapshot, profile);
   }, [snapshot, profile]);
 
-  const isSevere = snapshot ? snapshot.aqi >= 400 || (snapshot.grapStage ?? 0) >= 4 : false;
-
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans vaayu-bg-grid selection:bg-cyan-500 selection:text-slate-950 pb-20 md:pb-8">
-      {/* Navbar with city & scenario switcher */}
+    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans vaayu-bg pb-20 md:pb-6">
+      {/* Simplified, Calm Header */}
       <Navbar
         currentCity={city}
         onSelectCity={(newCity) => {
           setCity(newCity);
           setActiveScenarioId(undefined);
         }}
+        currentAQI={snapshot?.aqi}
         activeScenarioId={activeScenarioId}
-        onSelectScenario={(scId) => setActiveScenarioId(scId)}
+        onOpenDemoModal={() => setIsDemoModalOpen(true)}
         activeTab={activeTab}
         onSelectTab={(tab) => setActiveTab(tab)}
         onOpenProfile={() => setIsProfileOpen(true)}
-        isSevereActive={isSevere}
       />
 
-      {/* Main Container */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-        {/* Judge Architectural Callout Banner */}
-        <div className="rounded-2xl border border-cyan-900/50 bg-gradient-to-r from-cyan-950/40 via-slate-900/80 to-emerald-950/40 p-3.5 backdrop-blur-md flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-          <div className="flex items-center gap-2">
-            <span className="flex h-2 w-2 rounded-full bg-cyan-400 animate-ping shrink-0" />
-            <p className="text-slate-300">
-              <strong className="text-cyan-300 font-semibold">Deterministic Environmental Intelligence:</strong>{' '}
-              Factual CPCB NAQI & ARAI calculations establish ground truth. GenAI personalizes language and generates actionable advice without hallucinating facts.
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            {activeScenarioId && (
-              <span className="rounded-lg bg-cyan-900/60 px-2.5 py-1 text-[11px] font-bold text-cyan-200 border border-cyan-700">
-                Active Scenario: {DEMO_SCENARIOS.find((s) => s.id === activeScenarioId)?.name}
-              </span>
-            )}
+      {/* Main Content Area */}
+      <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 space-y-8">
+        {/* Discreet Active Demo Mode Bar (if testing) */}
+        {activeScenarioId && (
+          <div className="flex items-center justify-between px-3.5 py-2 rounded-xl bg-cyan-950/40 border border-cyan-800/50 text-xs text-cyan-300">
+            <span className="flex items-center gap-1.5 font-medium">
+              <span className="h-1.5 w-1.5 rounded-full bg-cyan-400" />
+              Demo Testing Scenario Active: <strong>{DEMO_SCENARIOS.find((s) => s.id === activeScenarioId)?.name}</strong>
+            </span>
             <button
-              onClick={() => setIsProfileOpen(true)}
-              className="text-cyan-400 hover:text-cyan-300 font-semibold underline underline-offset-2 cursor-pointer"
+              onClick={() => setActiveScenarioId(undefined)}
+              className="underline text-cyan-400 hover:text-cyan-200 cursor-pointer font-medium"
             >
-              Role: {profile.occupation.replace('_', ' ')}
+              Reset to Live Telemetry
             </button>
           </div>
-        </div>
+        )}
 
-        {/* API Error / Resilience Fallback State */}
+        {/* API Error / Resilience State */}
         {apiError && (
-          <div className="rounded-3xl border-2 border-amber-600 bg-amber-950/60 p-6 text-center space-y-3">
-            <AlertTriangle className="h-10 w-10 text-amber-400 mx-auto animate-bounce" />
-            <h2 className="text-lg font-bold text-white">Live Data Stream Offline</h2>
-            <p className="text-sm text-slate-300 max-w-md mx-auto">{apiError}</p>
-            <div className="flex justify-center gap-3 pt-2">
+          <div className="rounded-2xl border border-amber-800/80 bg-amber-950/40 p-5 text-center space-y-3">
+            <AlertTriangle className="h-8 w-8 text-amber-400 mx-auto" />
+            <h2 className="text-base font-bold text-white">Air Quality Feed Unavailable</h2>
+            <p className="text-xs text-slate-300 max-w-md mx-auto">{apiError}</p>
+            <div className="flex justify-center gap-2 pt-1">
               <Button
                 variant="primary"
                 size="sm"
@@ -154,7 +133,7 @@ export default function HomePage() {
                   setApiError(null);
                 }}
               >
-                Switch to Simulated Demo Mode
+                Try Demo Scenario
               </Button>
               <Button
                 variant="outline"
@@ -164,120 +143,129 @@ export default function HomePage() {
                   setCity('Delhi');
                 }}
               >
-                <RotateCw className="h-3.5 w-3.5 mr-1" />
+                <RotateCw className="h-3 w-3 mr-1" />
                 Retry Live Stream
               </Button>
             </div>
           </div>
         )}
 
-        {/* Loading State */}
+        {/* Loading Skeleton */}
         {isLoading && !snapshot && (
-          <div className="flex flex-col items-center justify-center py-24 space-y-4 text-center">
-            <div className="h-12 w-12 rounded-full border-4 border-cyan-500/20 border-t-cyan-400 animate-spin" />
-            <p className="text-sm text-slate-400">
-              Synchronizing Continuous Ambient Air Quality Monitoring Stations...
-            </p>
+          <div className="rounded-2xl border border-slate-800 bg-slate-900/50 p-8 text-center space-y-3">
+            <div className="h-10 w-10 border-2 border-slate-700 border-t-cyan-400 rounded-full animate-spin mx-auto" />
+            <p className="text-xs text-slate-400">Connecting to CPCB air monitoring station...</p>
           </div>
         )}
 
-        {/* Loaded Content */}
-        {snapshot && (
+        {/* Loaded View based on Selected Tab */}
+        {snapshot && cleanAirPlan && (
           <>
-            {/* Severe Smog Crisis Banner (auto-appears when AQI >= 400) */}
-            <SevereSmogAlert aqi={snapshot.aqi} category={snapshot.category} grapStage={snapshot.grapStage} />
+            {/* TAB: HOME (The Primary Experience: AQI -> What Should I Do Now -> Your Impact) */}
+            {activeTab === 'home' && (
+              <div className="space-y-8">
+                {/* 1. HOW BAD IS THE AIR? */}
+                <AQIHero
+                  snapshot={snapshot}
+                  onViewPlan={() => setActiveTab('plan')}
+                />
 
-            {/* TAB 1: AIR DASHBOARD */}
-            {activeTab === 'dashboard' && (
-              <div className="space-y-6">
-                {/* Hero AQI Gauge */}
-                <AQIGauge snapshot={snapshot} />
+                {/* 2. WHAT SHOULD I DO NOW? (Primary Action Component) */}
+                <WhatShouldIDoNow
+                  actions={cleanAirPlan.actions}
+                  aqi={snapshot.aqi}
+                  profile={profile}
+                  onNavigateTab={(tab) => setActiveTab(tab)}
+                />
 
-                {/* Pollutant Breakdown Grid */}
-                <PollutantGrid pollutants={snapshot.pollutants} dominantPollutant={snapshot.dominantPollutant} />
+                {/* 3. YOUR IMPACT & TRAVEL COMPARISON */}
+                <TripImpactComparator
+                  initialDistanceKm={profile.commuteDistanceKm}
+                  initialMode={profile.primaryTransportMode}
+                  currentAQI={snapshot.aqi}
+                />
 
-                {/* Quick Action Navigation Buttons */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
-                  <button
-                    onClick={() => setActiveTab('planner')}
-                    className="p-4 rounded-2xl border border-slate-800 bg-slate-900/60 hover:bg-slate-800/80 hover:border-cyan-500/50 transition-all text-left space-y-1.5 group cursor-pointer"
-                  >
-                    <Calendar className="h-5 w-5 text-cyan-400 group-hover:scale-110 transition-transform" />
-                    <h3 className="text-xs font-bold text-white">Clean-Air Day Plan</h3>
-                    <p className="text-[11px] text-slate-400">Timetable tailored to smog curves</p>
-                  </button>
+                {/* 4. TODAY'S SCHEDULE TIMELINE (Compact summary) */}
+                <DayPlannerTimeline
+                  timeline={cleanAirPlan.timeline}
+                  severeModeActive={cleanAirPlan.severeModeActive}
+                />
 
-                  <button
-                    onClick={() => setActiveTab('impact')}
-                    className="p-4 rounded-2xl border border-slate-800 bg-slate-900/60 hover:bg-slate-800/80 hover:border-emerald-500/50 transition-all text-left space-y-1.5 group cursor-pointer"
-                  >
-                    <Scale className="h-5 w-5 text-emerald-400 group-hover:scale-110 transition-transform" />
-                    <h3 className="text-xs font-bold text-white">Compare Commutes</h3>
-                    <p className="text-[11px] text-slate-400">CO₂ and rupee savings calculator</p>
-                  </button>
+                {/* 5. AIR QUALITY DETAILS (Pollutants moved lower as requested) */}
+                <PollutantDetails
+                  pollutants={snapshot.pollutants}
+                  dominantPollutant={snapshot.dominantPollutant}
+                />
 
-                  <button
-                    onClick={() => setActiveTab('assistant')}
-                    className="p-4 rounded-2xl border border-slate-800 bg-slate-900/60 hover:bg-slate-800/80 hover:border-cyan-500/50 transition-all text-left space-y-1.5 group cursor-pointer"
-                  >
-                    <Sparkles className="h-5 w-5 text-cyan-400 group-hover:scale-110 transition-transform" />
-                    <h3 className="text-xs font-bold text-white">Ask VAAYU (AI)</h3>
-                    <p className="text-[11px] text-slate-400">Decision support assistant</p>
-                  </button>
-
-                  <button
-                    onClick={() => setActiveTab('indoor')}
-                    className="p-4 rounded-2xl border border-slate-800 bg-slate-900/60 hover:bg-slate-800/80 hover:border-amber-500/50 transition-all text-left space-y-1.5 group cursor-pointer"
-                  >
-                    <Home className="h-5 w-5 text-amber-400 group-hover:scale-110 transition-transform" />
-                    <h3 className="text-xs font-bold text-white">Indoor Air Hacks</h3>
-                    <p className="text-[11px] text-slate-400">Purification & ventilation timing</p>
-                  </button>
-                </div>
-
-                {/* Personalized Clean-Air Plan Summary */}
-                {cleanAirPlan && <CleanAirPlanSummary plan={cleanAirPlan} />}
+                {/* 6. DATA TRANSPARENCY FOOTER */}
+                <DataTransparencyFooter snapshot={snapshot} />
               </div>
             )}
 
-            {/* TAB 2: CLEAN-AIR DAY PLANNER */}
-            {activeTab === 'planner' && cleanAirPlan && (
-              <DayPlannerTimeline timeline={cleanAirPlan.timeline} severeModeActive={cleanAirPlan.severeModeActive} />
+            {/* TAB: PLAN */}
+            {activeTab === 'plan' && (
+              <div className="space-y-6">
+                <DayPlannerTimeline
+                  timeline={cleanAirPlan.timeline}
+                  severeModeActive={cleanAirPlan.severeModeActive}
+                />
+                <DataTransparencyFooter snapshot={snapshot} />
+              </div>
             )}
 
-            {/* TAB 3: TRIP IMPACT ENGINE */}
-            {activeTab === 'impact' && (
-              <TripImpactComparator
-                initialDistanceKm={profile.commuteDistanceKm}
-                initialMode={profile.primaryTransportMode}
-                currentAQI={snapshot.aqi}
-              />
+            {/* TAB: TRIPS */}
+            {activeTab === 'trips' && (
+              <div className="space-y-6">
+                <TripImpactComparator
+                  initialDistanceKm={profile.commuteDistanceKm}
+                  initialMode={profile.primaryTransportMode}
+                  currentAQI={snapshot.aqi}
+                />
+                <DataTransparencyFooter snapshot={snapshot} />
+              </div>
             )}
 
-            {/* TAB 4: ASK VAAYU (AI) */}
+            {/* TAB: ASK VAAYU (AI Decision Assistant) */}
             {activeTab === 'assistant' && (
-              <AssistantChat snapshot={snapshot} profile={profile} />
+              <div className="space-y-6">
+                <AssistantChat snapshot={snapshot} profile={profile} />
+                <DataTransparencyFooter snapshot={snapshot} />
+              </div>
             )}
 
-            {/* TAB 5: INDOOR AIR ADVISOR */}
+            {/* TAB: INDOOR */}
             {activeTab === 'indoor' && (
-              <IndoorAirSection outdoorAQI={snapshot.aqi} profile={profile} />
+              <div className="space-y-6">
+                <IndoorAirSection outdoorAQI={snapshot.aqi} profile={profile} />
+                <DataTransparencyFooter snapshot={snapshot} />
+              </div>
             )}
 
-            {/* TAB 6: COMMUNITY IMPACT */}
+            {/* TAB: COMMUNITY */}
             {activeTab === 'community' && (
-              <CommunitySection />
+              <div className="space-y-6">
+                <CommunitySection />
+                <DataTransparencyFooter snapshot={snapshot} />
+              </div>
             )}
           </>
         )}
       </main>
 
-      {/* Profile & Personalization Modal */}
+      {/* Profile Personalization Modal */}
       <ProfileModal
         isOpen={isProfileOpen}
         onClose={() => setIsProfileOpen(false)}
         profile={profile}
         onUpdateProfile={(updated) => setProfile(updated)}
+      />
+
+      {/* Discreet Demo Scenario Testing Modal */}
+      <DemoScenarioModal
+        isOpen={isDemoModalOpen}
+        onClose={() => setIsDemoModalOpen(false)}
+        activeScenarioId={activeScenarioId}
+        onSelectScenario={(scId) => setActiveScenarioId(scId)}
       />
 
       {/* Mobile Bottom Navigation */}

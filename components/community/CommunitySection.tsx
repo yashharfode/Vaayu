@@ -1,223 +1,148 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { CityCommunityLeaderboard, CommunityMetric, CommunityPledgeAction } from '@/types/community';
-import { Card } from '@/components/ui/Card';
+import React, { useState } from 'react';
+import { CommunityMetric, CommunityPledgeAction } from '@/types/community';
+import { Users, Leaf, Train, CheckCircle2, ShieldCheck, Heart } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
-import {
-  Users,
-  Leaf,
-  IndianRupee,
-  Train,
-  CheckCircle2,
-  Trophy,
-  ShieldCheck,
-  TrendingUp,
-} from 'lucide-react';
-import { formatNumber, formatCurrencyINR } from '@/lib/utils';
+import { formatNumber } from '@/lib/utils';
 
 export function CommunitySection() {
   const [metrics, setMetrics] = useState<CommunityMetric>({
-    totalActiveCitizens: 14892,
-    cleanCommutesLoggedThisWeek: 38450,
-    totalCo2AvoidedKg: 52410.8,
-    fuelSavedINR: 4280500,
+    totalActiveCitizens: 1248,
+    cleanCommutesLoggedThisWeek: 312,
+    totalCo2AvoidedKg: 428.5,
+    fuelSavedINR: 34800,
     activeCitiesCount: 8,
-    topContributingCity: 'Delhi-NCR',
+    topContributingCity: 'Delhi',
   });
 
-  const [pledges, setPledges] = useState<CommunityPledgeAction[]>([
+  const [loggedActions, setLoggedActions] = useState<Record<string, boolean>>({});
+
+  const pledges: CommunityPledgeAction[] = [
     {
       id: 'pledge-metro',
       category: 'transit',
-      title: 'Chose Delhi Metro over Personal Car/Cab',
-      participantsCount: 8420,
+      title: 'Chose Metro instead of driving alone',
+      participantsCount: 428,
       estimatedCo2PerActionKg: 1.4,
-      description: 'Avoided solo tailpipe emissions and traffic idling.',
+      description: 'Saved personal vehicle emissions during rush-hour traffic.',
     },
     {
       id: 'pledge-indoor-workout',
       category: 'lifestyle',
-      title: 'Shifted Morning Cardio Indoors (Smog Avoidance)',
-      participantsCount: 5210,
+      title: 'Moved morning fitness workout indoors',
+      participantsCount: 265,
       estimatedCo2PerActionKg: 0.0,
-      description: 'Prevented acute pulmonary PM2.5 deposition during morning inversion.',
-    },
-    {
-      id: 'pledge-no-incense',
-      category: 'indoor',
-      title: 'Eliminated Indoor Agarbatti & Mosquito Coils',
-      participantsCount: 6890,
-      estimatedCo2PerActionKg: 0.2,
-      description: 'Reduced domestic indoor PM2.5 spikes by up to 80%.',
+      description: 'Avoided acute particle inhalation during cold smog inversion.',
     },
     {
       id: 'pledge-engine-idle',
       category: 'transit',
-      title: 'Switched Off Engine at Long Red Lights (>20s)',
-      participantsCount: 11450,
+      title: 'Switched off engine at traffic signals (>20s)',
+      participantsCount: 555,
       estimatedCo2PerActionKg: 0.35,
-      description: 'Curtailed concentrated toxic micro-plumes at traffic junctions.',
+      description: 'Reduced toxic idle smoke at busy city intersections.',
     },
-  ]);
+  ];
 
-  const [loggedActions, setLoggedActions] = useState<Record<string, boolean>>({});
-
-  const handleTakePledge = async (pledgeId: string) => {
-    if (loggedActions[pledgeId]) return;
-
-    setLoggedActions((prev) => ({ ...prev, [pledgeId]: true }));
-
-    // Optimistic UI update
-    setPledges((prev) =>
-      prev.map((p) => (p.id === pledgeId ? { ...p, participantsCount: p.participantsCount + 1 } : p))
-    );
-
+  const handlePledge = (id: string, co2Kg: number) => {
+    if (loggedActions[id]) return;
+    setLoggedActions((prev) => ({ ...prev, [id]: true }));
     setMetrics((prev) => ({
       ...prev,
       totalActiveCitizens: prev.totalActiveCitizens + 1,
       cleanCommutesLoggedThisWeek: prev.cleanCommutesLoggedThisWeek + 1,
-      totalCo2AvoidedKg: Number((prev.totalCo2AvoidedKg + 1.2).toFixed(1)),
-      fuelSavedINR: prev.fuelSavedINR + 85,
+      totalCo2AvoidedKg: Number((prev.totalCo2AvoidedKg + co2Kg).toFixed(1)),
     }));
-
-    try {
-      await fetch('/api/community', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ pledgeId }),
-      });
-    } catch {
-      // ignore
-    }
   };
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="rounded-3xl border border-slate-800 bg-slate-900/80 p-6 backdrop-blur-md space-y-4">
+    <section aria-labelledby="community-heading" className="space-y-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 pb-1">
         <div>
-          <span className="text-xs font-semibold text-emerald-400 uppercase tracking-wider">
-            Collective Clean-Air Movement
+          <span className="text-[11px] font-bold text-emerald-400 uppercase tracking-wider">
+            COLLECTIVE ACTION
           </span>
-          <h2 className="text-xl md:text-2xl font-bold text-white mt-1">
-            Community Clean-Air Impact
+          <h2 id="community-heading" className="text-xl font-bold text-white tracking-tight">
+            Community Impact • Delhi
           </h2>
-          <p className="text-sm text-slate-400 mt-1">
-            Individual decisions compound into massive regional emissions reductions.
-            Here is what conscious urban citizens achieved across Indian metros this week.
-          </p>
         </div>
-
-        {/* Aggregate Stats Cards */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 pt-2 border-t border-slate-800">
-          <div className="rounded-2xl bg-slate-800/60 p-4 border border-slate-700/60">
-            <span className="text-xs text-slate-400 font-semibold flex items-center gap-1.5">
-              <Users className="h-4 w-4 text-cyan-400" />
-              Active Citizens
-            </span>
-            <p className="text-2xl md:text-3xl font-black text-white font-mono mt-1">
-              {formatNumber(metrics.totalActiveCitizens, 0)}
-            </p>
-          </div>
-
-          <div className="rounded-2xl bg-slate-800/60 p-4 border border-slate-700/60">
-            <span className="text-xs text-slate-400 font-semibold flex items-center gap-1.5">
-              <Train className="h-4 w-4 text-cyan-400" />
-              Clean Commutes
-            </span>
-            <p className="text-2xl md:text-3xl font-black text-white font-mono mt-1">
-              {formatNumber(metrics.cleanCommutesLoggedThisWeek, 0)}
-            </p>
-          </div>
-
-          <div className="rounded-2xl bg-slate-800/60 p-4 border border-slate-700/60">
-            <span className="text-xs text-slate-400 font-semibold flex items-center gap-1.5">
-              <Leaf className="h-4 w-4 text-emerald-400" />
-              Total CO₂ Avoided
-            </span>
-            <p className="text-2xl md:text-3xl font-black text-emerald-400 font-mono mt-1">
-              {formatNumber(metrics.totalCo2AvoidedKg / 1000, 1)} Tons
-            </p>
-          </div>
-
-          <div className="rounded-2xl bg-slate-800/60 p-4 border border-slate-700/60">
-            <span className="text-xs text-slate-400 font-semibold flex items-center gap-1.5">
-              <IndianRupee className="h-4 w-4 text-amber-400" />
-              Fuel Money Saved
-            </span>
-            <p className="text-2xl md:text-3xl font-black text-amber-300 font-mono mt-1">
-              {formatCurrencyINR(metrics.fuelSavedINR)}
-            </p>
-          </div>
-        </div>
+        <p className="text-xs text-slate-400">
+          Small individual choices add up to cleaner urban air
+        </p>
       </div>
 
-      {/* Community Action Pledges */}
-      <div className="space-y-3">
-        <h3 className="text-sm font-bold text-slate-200 uppercase tracking-wide">
-          Log Your Sustainable Action Today (One-Click)
-        </h3>
+      {/* Warm, Human Community Card */}
+      <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 space-y-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-center">
+          <div className="rounded-xl bg-slate-800/40 p-3.5 border border-slate-700/50">
+            <span className="text-xs text-slate-400 font-medium">People Participating</span>
+            <div className="text-2xl font-bold text-white mt-1">
+              {formatNumber(metrics.totalActiveCitizens, 0)}
+            </div>
+            <span className="text-[11px] text-slate-400">Citizens in your city</span>
+          </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {pledges.map((pledge) => {
-            const hasLogged = loggedActions[pledge.id];
+          <div className="rounded-xl bg-slate-800/40 p-3.5 border border-slate-700/50">
+            <span className="text-xs text-slate-400 font-medium">Cleaner Commutes</span>
+            <div className="text-2xl font-bold text-cyan-400 mt-1">
+              {formatNumber(metrics.cleanCommutesLoggedThisWeek, 0)}
+            </div>
+            <span className="text-[11px] text-slate-400">Transit shifts this week</span>
+          </div>
 
-            return (
-              <Card
-                key={pledge.id}
-                className="flex flex-col justify-between border-slate-800/80 bg-slate-900/60 p-5 space-y-3"
-              >
-                <div>
-                  <div className="flex items-center justify-between pb-2 border-b border-slate-800">
-                    <h4 className="text-sm font-bold text-white">
-                      {pledge.title}
-                    </h4>
-                    <span className="text-[11px] font-mono text-cyan-400 font-semibold">
-                      {formatNumber(pledge.participantsCount, 0)} logged
-                    </span>
+          <div className="rounded-xl bg-slate-800/40 p-3.5 border border-slate-700/50">
+            <span className="text-xs text-slate-400 font-medium">Estimated CO₂ Avoided</span>
+            <div className="text-2xl font-bold text-emerald-400 mt-1">
+              ~{formatNumber(metrics.totalCo2AvoidedKg, 1)} kg
+            </div>
+            <span className="text-[11px] text-slate-400">Direct urban reduction</span>
+          </div>
+        </div>
+
+        {/* Action Pledges */}
+        <div className="pt-2 border-t border-slate-800 space-y-2">
+          <span className="text-xs font-semibold text-slate-300 block">
+            Add your action today:
+          </span>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            {pledges.map((p) => {
+              const hasPledged = loggedActions[p.id];
+
+              return (
+                <div
+                  key={p.id}
+                  className="rounded-xl bg-slate-800/40 p-3 flex flex-col justify-between border border-slate-700/40"
+                >
+                  <div>
+                    <h4 className="text-xs font-bold text-white">{p.title}</h4>
+                    <p className="text-[11px] text-slate-400 mt-1 leading-snug">{p.description}</p>
                   </div>
 
-                  <p className="text-xs text-slate-300 mt-2 leading-relaxed">
-                    {pledge.description}
-                  </p>
+                  <div className="pt-3 mt-2 border-t border-slate-700/50 flex items-center justify-between">
+                    <span className="text-[10px] text-slate-400">{p.participantsCount} logged</span>
+                    <Button
+                      size="sm"
+                      variant={hasPledged ? 'secondary' : 'outline'}
+                      disabled={hasPledged}
+                      onClick={() => handlePledge(p.id, p.estimatedCo2PerActionKg)}
+                      className="text-xs py-1 px-2.5 h-auto"
+                    >
+                      {hasPledged ? 'Logged!' : 'I Did This'}
+                    </Button>
+                  </div>
                 </div>
+              );
+            })}
+          </div>
+        </div>
 
-                <div className="pt-2 flex items-center justify-between">
-                  <span className="text-[11px] text-emerald-400 font-medium">
-                    Saves ~{pledge.estimatedCo2PerActionKg} kg CO₂ / action
-                  </span>
-
-                  <Button
-                    variant={hasLogged ? 'secondary' : 'outline'}
-                    size="sm"
-                    disabled={hasLogged}
-                    onClick={() => handleTakePledge(pledge.id)}
-                  >
-                    {hasLogged ? (
-                      <span className="flex items-center gap-1">
-                        <CheckCircle2 className="h-3.5 w-3.5 text-white" />
-                        Logged!
-                      </span>
-                    ) : (
-                      'I Did This Today'
-                    )}
-                  </Button>
-                </div>
-              </Card>
-            );
-          })}
+        <div className="pt-1 text-[11px] text-slate-400 flex items-center gap-1.5">
+          <ShieldCheck className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+          <span>Privacy note: Metrics are anonymized aggregates. No individual travel history is stored.</span>
         </div>
       </div>
-
-      {/* Privacy Notice Card */}
-      <div className="rounded-2xl border border-slate-800/80 bg-slate-950/60 p-4 text-xs text-slate-400 flex items-start gap-3">
-        <ShieldCheck className="h-5 w-5 text-emerald-400 shrink-0 mt-0.5" />
-        <div>
-          <span className="font-bold text-slate-300">Privacy by Design Guarantee:</span>{' '}
-          All community metrics are aggregated anonymously. VAAYU never records or displays individual trip histories, GPS tracks, or personally identifiable profiles on any public board.
-        </div>
-      </div>
-    </div>
+    </section>
   );
 }

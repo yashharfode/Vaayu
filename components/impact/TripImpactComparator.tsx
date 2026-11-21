@@ -5,7 +5,6 @@ import { calculateTripImpact } from '@/lib/impact/calculator';
 import { TransportMode } from '@/types/userProfile';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
-import { Badge } from '@/components/ui/Badge';
 import {
   Car,
   Bike,
@@ -16,10 +15,11 @@ import {
   Leaf,
   IndianRupee,
   Clock,
-  Shield,
   HelpCircle,
   ChevronDown,
   ChevronUp,
+  CheckCircle2,
+  ArrowRight,
 } from 'lucide-react';
 
 interface TripImpactComparatorProps {
@@ -29,18 +29,21 @@ interface TripImpactComparatorProps {
 }
 
 export function TripImpactComparator({
-  initialDistanceKm = 12,
+  initialDistanceKm = 10,
   initialMode = 'petrol_car',
-  currentAQI = 320,
+  currentAQI = 415,
 }: TripImpactComparatorProps) {
   const [distanceKm, setDistanceKm] = useState<number>(initialDistanceKm);
   const [baselineMode, setBaselineMode] = useState<TransportMode>(initialMode);
-  const [priorityFilter, setPriorityFilter] = useState<'lowest_emissions' | 'lowest_cost' | 'fastest' | 'balanced'>('balanced');
+  const [priorityFilter, setPriorityFilter] = useState<'balanced' | 'lowest_emissions' | 'lowest_cost' | 'fastest'>('balanced');
   const [showMethodology, setShowMethodology] = useState<boolean>(false);
 
   const impactResult = useMemo(() => {
     return calculateTripImpact(distanceKm, baselineMode, currentAQI);
   }, [distanceKm, baselineMode, currentAQI]);
+
+  const recommendedOption = impactResult.recommendedOption;
+  const baselineComparison = impactResult.comparisons.find((c) => c.isBaseline) || impactResult.comparisons[0];
 
   const sortedComparisons = useMemo(() => {
     const list = [...impactResult.comparisons];
@@ -53,10 +56,9 @@ export function TripImpactComparator({
     if (priorityFilter === 'fastest') {
       return list.sort((a, b) => a.travelTimeMinutes - b.travelTimeMinutes);
     }
-    // Balanced: Prioritize lower emissions while keeping reasonable time
     return list.sort((a, b) => {
-      const scoreA = a.co2EmittedKg * 20 + a.travelTimeMinutes * 0.5 + a.monetaryCostINR * 0.2;
-      const scoreB = b.co2EmittedKg * 20 + b.travelTimeMinutes * 0.5 + b.monetaryCostINR * 0.2;
+      const scoreA = a.co2EmittedKg * 20 + a.travelTimeMinutes * 0.4 + a.monetaryCostINR * 0.2;
+      const scoreB = b.co2EmittedKg * 20 + b.travelTimeMinutes * 0.4 + b.monetaryCostINR * 0.2;
       return scoreA - scoreB;
     });
   }, [impactResult, priorityFilter]);
@@ -66,318 +68,223 @@ export function TripImpactComparator({
       case 'petrol_car':
       case 'diesel_car':
       case 'ev_car':
-        return <Car className="h-5 w-5" />;
+        return <Car className="h-4 w-4" />;
       case 'petrol_bike':
-        return <Bike className="h-5 w-5" />;
+        return <Bike className="h-4 w-4" />;
       case 'ev_scooter':
-        return <Zap className="h-5 w-5 text-amber-400" />;
+        return <Zap className="h-4 w-4 text-cyan-400" />;
       case 'metro':
-        return <Train className="h-5 w-5 text-cyan-400" />;
+        return <Train className="h-4 w-4 text-emerald-400" />;
       case 'bus':
-        return <Bus className="h-5 w-5 text-emerald-400" />;
+        return <Bus className="h-4 w-4 text-emerald-400" />;
       case 'walking_cycling':
-        return <Footprints className="h-5 w-5 text-lime-400" />;
+        return <Footprints className="h-4 w-4 text-lime-400" />;
     }
   };
 
   return (
-    <div className="space-y-6">
-      {/* Header & Controls */}
-      <div className="rounded-3xl border border-slate-800 bg-slate-900/80 p-6 backdrop-blur-md space-y-6">
-        <div>
-          <span className="text-xs font-semibold text-cyan-400 uppercase tracking-wider">
-            Deterministic Decision Support Engine
-          </span>
-          <h2 className="text-xl md:text-2xl font-bold text-white mt-1">
-            Compare Travel Options & Quantify Personal Impact
-          </h2>
-          <p className="text-sm text-slate-400 mt-1">
-            Every choice changes your toxic particulate exposure and your environmental contribution.
-            All emissions calculations are deterministic and based on ARAI/CPCB factors.
-          </p>
+    <section aria-labelledby="impact-heading" className="space-y-6">
+      {/* 1. YOUR IMPACT Highlight Hero Card */}
+      <div className="rounded-2xl border border-slate-800 bg-gradient-to-r from-slate-900 via-slate-900 to-slate-900/90 p-6 backdrop-blur-sm">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div className="space-y-2">
+            <span className="text-[11px] font-bold text-emerald-400 uppercase tracking-wider">
+              QUANTIFIED ENVIRONMENTAL SAVINGS
+            </span>
+            <h2 id="impact-heading" className="text-xl md:text-2xl font-bold text-white tracking-tight">
+              Your Commute Impact
+            </h2>
+            <p className="text-xs text-slate-300 max-w-lg leading-relaxed">
+              Choosing public electrified transit over driving alone directly reduces urban emissions and avoids direct toxic roadside exposure.
+            </p>
+          </div>
+
+          {/* Side by Side Choice Result */}
+          <div className="grid grid-cols-3 gap-3 shrink-0">
+            <div className="rounded-xl bg-slate-800/60 p-3 text-center border border-slate-700/60">
+              <span className="text-[10px] text-slate-400 block font-medium">CO₂ Avoided</span>
+              <span className="text-xl font-black text-emerald-400 font-mono">
+                ~{recommendedOption.co2AvoidedKg} kg
+              </span>
+              <span className="text-[10px] text-slate-400 block mt-0.5">Estimated</span>
+            </div>
+
+            <div className="rounded-xl bg-slate-800/60 p-3 text-center border border-slate-700/60">
+              <span className="text-[10px] text-slate-400 block font-medium">Money Saved</span>
+              <span className="text-xl font-black text-amber-300 font-mono">
+                ₹{recommendedOption.monetarySavingsINR}
+              </span>
+              <span className="text-[10px] text-slate-400 block mt-0.5">Estimated</span>
+            </div>
+
+            <div className="rounded-xl bg-slate-800/60 p-3 text-center border border-slate-700/60">
+              <span className="text-[10px] text-slate-400 block font-medium">Time Delta</span>
+              <span className="text-xl font-black text-slate-200 font-mono">
+                {recommendedOption.travelTimeDeltaMinutes > 0
+                  ? `+${recommendedOption.travelTimeDeltaMinutes}m`
+                  : `${recommendedOption.travelTimeDeltaMinutes}m`}
+              </span>
+              <span className="text-[10px] text-slate-400 block mt-0.5">Vs usual car</span>
+            </div>
+          </div>
         </div>
 
-        {/* Inputs Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2 border-t border-slate-800">
-          {/* Trip Distance Slider */}
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <label htmlFor="distance-slider" className="text-sm font-semibold text-slate-200">
-                One-Way Trip Distance
-              </label>
-              <span className="text-lg font-bold text-cyan-400 font-mono">
-                {distanceKm} km
-              </span>
+        {/* Visual Bar Comparison: Usual vs Recommended */}
+        <div className="mt-6 pt-5 border-t border-slate-800/80 grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="space-y-1.5">
+            <div className="flex justify-between text-xs">
+              <span className="text-slate-400 font-medium">Your Usual Car Commute:</span>
+              <span className="text-slate-200 font-mono">{baselineComparison.co2EmittedKg} kg CO₂</span>
             </div>
-            <input
-              id="distance-slider"
-              type="range"
-              min="1"
-              max="50"
-              step="1"
-              value={distanceKm}
-              aria-label="Trip Distance in kilometers"
-              onChange={(e) => setDistanceKm(Number(e.target.value))}
-              className="w-full accent-cyan-400 cursor-pointer h-2 bg-slate-800 rounded-lg"
-            />
-            <div className="flex justify-between text-[11px] text-slate-400">
-              <span>1 km (Hyperlocal)</span>
-              <span>15 km (Typical Metro Trip)</span>
-              <span>50 km (NCR Commute)</span>
+            <div className="h-2.5 w-full bg-slate-800 rounded-full overflow-hidden">
+              <div className="h-full bg-rose-500/80 rounded-full w-full" />
             </div>
           </div>
 
-          {/* Baseline Mode Selector */}
-          <div className="space-y-2">
-            <label htmlFor="baseline-select" className="text-sm font-semibold text-slate-200">
-              Your Usual / Baseline Vehicle
-            </label>
-            <select
-              id="baseline-select"
-              value={baselineMode}
-              onChange={(e) => setBaselineMode(e.target.value as TransportMode)}
-              className="w-full rounded-xl border border-slate-700 bg-slate-800/80 px-4 py-2.5 text-sm text-slate-100 focus:outline-none focus:border-cyan-400"
-            >
-              <option value="petrol_car">Personal Petrol Car (Sedan/Hatchback)</option>
-              <option value="diesel_car">Personal Diesel Car (SUV/Diesel)</option>
-              <option value="petrol_bike">Motorcycle / Scooter (Petrol 2W)</option>
-              <option value="ev_scooter">Electric Two-Wheeler (EV)</option>
-              <option value="ev_car">Electric Car (EV)</option>
-              <option value="bus">City Bus</option>
-              <option value="metro">Delhi Metro / Urban Rail</option>
-            </select>
-            <p className="text-[11px] text-slate-400">
-              Calculates savings and exposure difference relative to this baseline vehicle.
+          <div className="space-y-1.5">
+            <div className="flex justify-between text-xs">
+              <span className="text-emerald-400 font-medium">Recommended Choice (Metro / Rail):</span>
+              <span className="text-emerald-300 font-mono">{recommendedOption.co2EmittedKg} kg CO₂</span>
+            </div>
+            <div className="h-2.5 w-full bg-slate-800 rounded-full overflow-hidden">
+              <div
+                className="h-full bg-emerald-400 rounded-full transition-all duration-700"
+                style={{
+                  width: `${Math.max(6, Math.min(100, (recommendedOption.co2EmittedKg / (baselineComparison.co2EmittedKg || 1)) * 100))}%`,
+                }}
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* 2. Interactive Trip Comparator Controls ("HOW SHOULD YOU TRAVEL?") */}
+      <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h3 className="text-base font-bold text-white">How Should You Travel?</h3>
+            <p className="text-xs text-slate-400 mt-0.5">
+              Simulate travel alternatives for your typical urban route.
             </p>
+          </div>
+
+          {/* Quick distance stepper/slider */}
+          <div className="flex items-center gap-3">
+            <span className="text-xs text-slate-400">One-way distance:</span>
+            <input
+              type="range"
+              min="1"
+              max="40"
+              step="1"
+              value={distanceKm}
+              aria-label="Trip distance in kilometers"
+              onChange={(e) => setDistanceKm(Number(e.target.value))}
+              className="accent-cyan-400 cursor-pointer h-2 bg-slate-800 rounded-lg w-32"
+            />
+            <span className="text-sm font-bold text-cyan-400 font-mono w-14 text-right">
+              {distanceKm} km
+            </span>
           </div>
         </div>
 
         {/* Priority Filter Tabs */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-800">
-          <span className="text-xs font-semibold text-slate-300">
-            Sort by Your Personal Priority:
-          </span>
-          <div className="flex flex-wrap gap-1.5">
-            {[
-              { id: 'balanced', label: 'Balanced Choice' },
-              { id: 'lowest_emissions', label: 'Lowest Carbon' },
-              { id: 'lowest_cost', label: 'Lowest Cost' },
-              { id: 'fastest', label: 'Fastest Travel' },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setPriorityFilter(tab.id as typeof priorityFilter)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-                  priorityFilter === tab.id
-                    ? 'bg-cyan-500 text-slate-950 font-bold shadow'
-                    : 'bg-slate-800/60 text-slate-300 hover:bg-slate-800 hover:text-white'
+        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-800/80 text-xs">
+          <span className="text-slate-400 font-medium">Prioritize:</span>
+          {[
+            { id: 'balanced', label: 'Balanced' },
+            { id: 'lowest_emissions', label: 'Lowest Carbon' },
+            { id: 'lowest_cost', label: 'Lowest Cost' },
+            { id: 'fastest', label: 'Fastest' },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              onClick={() => setPriorityFilter(tab.id as typeof priorityFilter)}
+              className={`px-3 py-1 rounded-lg transition-colors cursor-pointer ${
+                priorityFilter === tab.id
+                  ? 'bg-slate-800 text-cyan-300 font-semibold'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Compact Scannable Comparison Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2">
+          {sortedComparisons.slice(0, 4).map((c) => {
+            const isRec = c.mode === recommendedOption.mode;
+
+            return (
+              <div
+                key={c.mode}
+                className={`rounded-xl border p-4 flex flex-col justify-between transition-all ${
+                  isRec
+                    ? 'border-emerald-600/70 bg-emerald-950/20 shadow-sm'
+                    : 'border-slate-800 bg-slate-900/50'
                 }`}
               >
-                {tab.label}
-              </button>
-            ))}
-          </div>
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <div className="p-1.5 rounded-lg bg-slate-800 text-slate-300">
+                        {getModeIcon(c.mode)}
+                      </div>
+                      <span className="text-xs font-bold text-white">{c.modeName}</span>
+                    </div>
+                    {isRec && (
+                      <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-wide bg-emerald-950 px-2 py-0.5 rounded border border-emerald-800/60">
+                        Top Pick
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2 text-center text-xs pt-1 border-t border-slate-800/60">
+                    <div>
+                      <span className="text-[10px] text-slate-400 block">Cost</span>
+                      <span className="font-semibold text-slate-200 font-mono">₹{c.monetaryCostINR}</span>
+                    </div>
+                    <div>
+                      <span className="text-[10px] text-slate-400 block">Time</span>
+                      <span className="font-semibold text-slate-200 font-mono">{c.travelTimeMinutes}m</span>
+                    </div>
+                    <div>
+                      <span className="text-[10px] text-slate-400 block">Carbon</span>
+                      <span className="font-semibold text-slate-200 font-mono">{c.co2EmittedKg}kg</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mt-3 pt-2 border-t border-slate-800/60 text-[11px] text-slate-400">
+                  {c.healthExposureScore}
+                </div>
+              </div>
+            );
+          })}
         </div>
       </div>
 
-      {/* Comparison Cards Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        {sortedComparisons.map((c) => {
-          const isRecommended = c.mode === impactResult.recommendedOption.mode;
-          const isBaseline = c.isBaseline;
-
-          return (
-            <Card
-              key={c.mode}
-              className={`relative flex flex-col justify-between transition-all hover:scale-[1.01] ${
-                isRecommended
-                  ? 'border-2 border-emerald-500 bg-gradient-to-b from-slate-900 via-slate-900 to-emerald-950/20 shadow-lg shadow-emerald-950/40'
-                  : isBaseline
-                  ? 'border-slate-700 bg-slate-900/90'
-                  : 'border-slate-800/80 bg-slate-900/60'
-              }`}
-            >
-              <div>
-                {/* Card Top Header */}
-                <div className="flex items-center justify-between pb-3 border-b border-slate-800/80">
-                  <div className="flex items-center gap-2">
-                    <div className="rounded-lg bg-slate-800 p-2 text-slate-200">
-                      {getModeIcon(c.mode)}
-                    </div>
-                    <div>
-                      <h3 className="text-sm font-bold text-white leading-tight">
-                        {c.modeName}
-                      </h3>
-                      {isBaseline && (
-                        <span className="text-[10px] text-slate-400 font-semibold uppercase">
-                          (Your Baseline)
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  {isRecommended && (
-                    <Badge variant="good" className="text-[10px] px-2 py-0.5">
-                      VAAYU Pick
-                    </Badge>
-                  )}
-                </div>
-
-                {/* Metrics Breakdown */}
-                <div className="mt-4 space-y-3">
-                  {/* CO2 Impact */}
-                  <div className="rounded-xl bg-slate-800/40 p-2.5">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-slate-400 flex items-center gap-1.5">
-                        <Leaf className="h-3.5 w-3.5 text-emerald-400" />
-                        Carbon Emitted:
-                      </span>
-                      <span className="font-bold text-white font-mono">
-                        {c.co2EmittedKg} kg CO₂
-                      </span>
-                    </div>
-
-                    {!isBaseline && c.co2AvoidedKg > 0 && (
-                      <div className="mt-1 flex items-center justify-between text-[11px] text-emerald-400 font-medium">
-                        <span>Avoids vs Baseline:</span>
-                        <span>~{c.co2AvoidedKg} kg CO₂ saved</span>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Monetary Cost */}
-                  <div className="rounded-xl bg-slate-800/40 p-2.5">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-slate-400 flex items-center gap-1.5">
-                        <IndianRupee className="h-3.5 w-3.5 text-amber-400" />
-                        Estimated Cost:
-                      </span>
-                      <span className="font-bold text-white font-mono">
-                        ₹{c.monetaryCostINR}
-                      </span>
-                    </div>
-
-                    {!isBaseline && c.monetarySavingsINR > 0 && (
-                      <div className="mt-1 flex items-center justify-between text-[11px] text-amber-400 font-medium">
-                        <span>Pocket Savings:</span>
-                        <span>₹{c.monetarySavingsINR} saved</span>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Travel Time */}
-                  <div className="rounded-xl bg-slate-800/40 p-2.5">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-slate-400 flex items-center gap-1.5">
-                        <Clock className="h-3.5 w-3.5 text-cyan-400" />
-                        Travel Time:
-                      </span>
-                      <span className="font-bold text-white font-mono">
-                        ~{c.travelTimeMinutes} mins
-                      </span>
-                    </div>
-
-                    {!isBaseline && (
-                      <div className="mt-1 flex items-center justify-between text-[11px] text-slate-400">
-                        <span>Time Difference:</span>
-                        <span className={c.travelTimeDeltaMinutes <= 0 ? 'text-emerald-400 font-medium' : 'text-slate-300'}>
-                          {c.travelTimeDeltaMinutes > 0 ? `+${c.travelTimeDeltaMinutes} min` : `${c.travelTimeDeltaMinutes} min`}
-                        </span>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Health Inhalation Risk Badge */}
-                  <div className="pt-1">
-                    <div className="flex items-center gap-1.5 text-[11px]">
-                      <Shield className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-                      <span className="text-slate-400">Exposure Profile:</span>
-                    </div>
-                    <p className={`mt-0.5 text-xs font-semibold ${
-                      c.healthExposureScore.includes('Very Safe')
-                        ? 'text-emerald-400'
-                        : c.healthExposureScore.includes('High')
-                        ? 'text-rose-400'
-                        : 'text-amber-400'
-                    }`}>
-                      {c.healthExposureScore}
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Tags */}
-              <div className="mt-4 pt-3 border-t border-slate-800/80 flex flex-wrap gap-1">
-                {c.tags.map((tag) => (
-                  <span
-                    key={tag}
-                    className="text-[10px] rounded bg-slate-800 px-2 py-0.5 text-slate-300"
-                  >
-                    {tag}
-                  </span>
-                ))}
-              </div>
-            </Card>
-          );
-        })}
-      </div>
-
-      {/* Methodology Collapsible */}
-      <div className="rounded-2xl border border-slate-800 bg-slate-900/50 p-4">
+      {/* Methodology Drawer */}
+      <div className="rounded-xl border border-slate-800/80 bg-slate-900/40 p-3.5">
         <button
           onClick={() => setShowMethodology(!showMethodology)}
-          className="flex w-full items-center justify-between text-xs font-semibold text-slate-300 hover:text-white transition-colors"
+          className="flex w-full items-center justify-between text-xs text-slate-400 hover:text-slate-200 transition-colors cursor-pointer"
         >
           <span className="flex items-center gap-1.5">
-            <HelpCircle className="h-4 w-4 text-cyan-400" />
-            How was this calculated? Transparent Methodology & Verified ARAI Factors
+            <HelpCircle className="h-3.5 w-3.5 text-cyan-400" />
+            How was this calculated? Transparent Methodology (ARAI & CPCB Emission Factors)
           </span>
-          {showMethodology ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+          {showMethodology ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
         </button>
 
         {showMethodology && (
-          <div className="mt-4 pt-4 border-t border-slate-800 space-y-4 text-xs text-slate-400 animate-in fade-in duration-200">
-            <div>
-              <h4 className="font-bold text-slate-200 mb-1">Standardized Sources:</h4>
-              <ul className="list-disc list-inside space-y-1">
-                {impactResult.methodology.sources.map((s, idx) => (
-                  <li key={idx}>{s}</li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <h4 className="font-bold text-slate-200 mb-1">Emission Benchmarks:</h4>
-                <ul className="space-y-1">
-                  {Object.entries(impactResult.methodology.co2FactorsUsed).map(([k, v]) => (
-                    <li key={k} className="flex justify-between border-b border-slate-800/60 py-0.5">
-                      <span>{k}:</span>
-                      <span className="font-mono text-slate-200 font-semibold">{v}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <div>
-                <h4 className="font-bold text-slate-200 mb-1">Cost Assumptions:</h4>
-                <ul className="space-y-1">
-                  {Object.entries(impactResult.methodology.costAssumptionsUsed).map(([k, v]) => (
-                    <li key={k} className="flex justify-between border-b border-slate-800/60 py-0.5">
-                      <span>{k}:</span>
-                      <span className="text-slate-200 font-semibold">{v}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-
-            <p className="text-[11px] text-slate-400 italic bg-slate-950/50 p-2.5 rounded-lg border border-slate-800">
-              Disclaimer: {impactResult.methodology.disclaimer}
+          <div className="mt-3 pt-3 border-t border-slate-800 space-y-2 text-xs text-slate-400 animate-in fade-in duration-200">
+            <p>
+              Calculations reference <strong>ARAI (Automotive Research Association of India)</strong> factors: Petrol ICE car @ ~142 g CO₂/km; Delhi Metro @ ~8.5 g CO₂/passenger-km; CNG bus @ ~26 g CO₂/passenger-km. All values are scientific approximations labeled as <em>Estimated</em>.
             </p>
           </div>
         )}
       </div>
-    </div>
+    </section>
   );
 }
