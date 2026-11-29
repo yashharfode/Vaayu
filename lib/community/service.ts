@@ -1,7 +1,7 @@
 import { CityCommunityLeaderboard, CommunityMetric, CommunityPledgeAction } from '@/types/community';
 
 // Anonymized in-memory aggregate state with realistic baseline figures
-let communityMetrics: CommunityMetric = {
+const communityMetrics: CommunityMetric = {
   totalActiveCitizens: 14892,
   cleanCommutesLoggedThisWeek: 38450,
   totalCo2AvoidedKg: 52410.8,

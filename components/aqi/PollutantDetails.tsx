@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { PollutantMeasurement, PollutantType } from '@/types/airQuality';
-import { ChevronDown, ChevronUp, Info, HelpCircle } from 'lucide-react';
+import { ChevronDown, ChevronUp, HelpCircle } from 'lucide-react';
 
 interface PollutantDetailsProps {
   pollutants: Record<PollutantType, PollutantMeasurement>;
@@ -35,17 +35,23 @@ export function PollutantDetails({ pollutants, dominantPollutant }: PollutantDet
         </div>
 
         <button
+          type="button"
+          aria-expanded={showBenchmarks}
+          aria-controls="pollutant-benchmarks-grid"
           onClick={() => setShowBenchmarks(!showBenchmarks)}
           className="text-xs text-cyan-400 hover:text-cyan-300 inline-flex items-center gap-1 self-start sm:self-auto cursor-pointer"
         >
-          <HelpCircle className="h-3.5 w-3.5" />
+          <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
           <span>{showBenchmarks ? 'Hide National Benchmarks' : 'Why does this matter?'}</span>
-          {showBenchmarks ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+          {showBenchmarks ? (
+            <ChevronUp className="h-3 w-3" aria-hidden="true" />
+          ) : (
+            <ChevronDown className="h-3 w-3" aria-hidden="true" />
+          )}
         </button>
       </div>
 
-      {/* Compact Horizontal Grid on Desktop */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+      <div id="pollutant-benchmarks-grid" className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
         {list.map((p) => {
           const isDominant = p.code === dominantPollutant;
 

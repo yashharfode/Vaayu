@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { AirQualitySnapshot } from '@/types/airQuality';
-import { ExternalLink, ShieldCheck } from 'lucide-react';
+import { ExternalLink } from 'lucide-react';
 
 interface DataTransparencyFooterProps {
   snapshot: AirQualitySnapshot;

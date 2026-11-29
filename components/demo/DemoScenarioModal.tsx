@@ -1,9 +1,9 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { DEMO_SCENARIOS } from '@/lib/demo/scenarios';
 import { Button } from '@/components/ui/Button';
-import { X, Sparkles, CheckCircle2, ShieldAlert, Cpu } from 'lucide-react';
+import { X, CheckCircle2, Cpu } from 'lucide-react';
 
 interface DemoScenarioModalProps {
   isOpen: boolean;
@@ -18,6 +18,21 @@ export function DemoScenarioModal({
   activeScenarioId,
   onSelectScenario,
 }: DemoScenarioModalProps) {
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    closeBtnRef.current?.focus();
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   return (
@@ -43,11 +58,13 @@ export function DemoScenarioModal({
             </div>
           </div>
           <button
+            ref={closeBtnRef}
+            type="button"
             onClick={onClose}
-            aria-label="Close dialog"
+            aria-label="Close demo scenario dialog"
             className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white transition-colors cursor-pointer"
           >
-            <X className="h-4 w-4" />
+            <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
 

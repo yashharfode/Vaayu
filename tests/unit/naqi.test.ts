@@ -3,25 +3,27 @@ import { calculateSubIndex, getCategoryFromAQI, calculateCompositeNAQI } from '@
 
 describe('Indian NAQI Deterministic Calculation Engine', () => {
   it('correctly calculates sub-indices for PM2.5 based on CPCB breakpoints', () => {
-    // 0-30 µg/m³ is Good (0-50)
     expect(calculateSubIndex('pm25', 15)).toBe(25);
     expect(calculateSubIndex('pm25', 30)).toBe(50);
-
-    // 31-60 µg/m³ is Satisfactory (51-100)
     expect(calculateSubIndex('pm25', 45)).toBe(75);
     expect(calculateSubIndex('pm25', 60)).toBe(100);
-
-    // 61-90 µg/m³ is Moderate (101-200)
     expect(calculateSubIndex('pm25', 75)).toBe(149);
-
-    // 91-120 µg/m³ is Poor (201-300)
     expect(calculateSubIndex('pm25', 105)).toBe(249);
-
-    // 121-250 µg/m³ is Very Poor (301-400)
     expect(calculateSubIndex('pm25', 185)).toBe(350);
-
-    // 251-500 µg/m³ is Severe (401-500)
     expect(calculateSubIndex('pm25', 300)).toBe(420);
+  });
+
+  it('handles boundary, zero, negative, NaN, and 500+ inputs safely', () => {
+    expect(calculateSubIndex('pm25', 0)).toBe(0);
+    expect(calculateSubIndex('pm25', -25)).toBe(0);
+    expect(calculateSubIndex('pm25', Number.NaN)).toBe(0);
+    expect(calculateSubIndex('pm25', Number.POSITIVE_INFINITY)).toBe(0);
+    expect(calculateSubIndex('pm25', 9999)).toBe(500);
+
+    expect(getCategoryFromAQI(0).category).toBe('Good');
+    expect(getCategoryFromAQI(-10).category).toBe('Good');
+    expect(getCategoryFromAQI(Number.NaN).category).toBe('Good');
+    expect(getCategoryFromAQI(650).category).toBe('Severe');
   });
 
   it('correctly maps AQI values to official CPCB health categories', () => {
@@ -33,18 +35,27 @@ describe('Indian NAQI Deterministic Calculation Engine', () => {
     expect(getCategoryFromAQI(450).category).toBe('Severe');
   });
 
-  it('calculates composite NAQI and identifies dominant pollutant correctly', () => {
+  it('calculates composite NAQI and handles missing or NaN pollutants gracefully', () => {
     const result = calculateCompositeNAQI({
-      pm25: 185, // subIndex ~350 (Very Poor)
-      pm10: 120, // subIndex ~113 (Moderate)
-      no2: 45,   // subIndex ~56 (Satisfactory)
-      so2: 15,   // subIndex ~19 (Good)
-      co: 1.2,   // subIndex ~56 (Satisfactory)
-      o3: 30,    // subIndex ~30 (Good)
+      pm25: 185,
+      pm10: 120,
+      no2: 45,
+      so2: 15,
+      co: 1.2,
+      o3: 30,
     });
 
     expect(result.dominantPollutant).toBe('pm25');
     expect(result.aqi).toBe(350);
     expect(result.pollutantMeasurements.pm25.value).toBe(185);
+
+    const partial = calculateCompositeNAQI({
+      pm25: Number.NaN,
+      pm10: -5,
+      no2: 100,
+    });
+    expect(partial.aqi).toBeGreaterThan(0);
+    expect(partial.pollutantMeasurements.pm25.value).toBe(0);
+    expect(partial.pollutantMeasurements.pm10.value).toBe(0);
   });
 });

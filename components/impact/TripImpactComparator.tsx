@@ -1,10 +1,8 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
-import { calculateTripImpact } from '@/lib/impact/calculator';
+import React, { useState } from 'react';
 import { TransportMode } from '@/types/userProfile';
-import { Card } from '@/components/ui/Card';
-import { Button } from '@/components/ui/Button';
+import { useTripImpact, TripPriorityFilter } from '@/hooks/useTripImpact';
 import {
   Car,
   Bike,
@@ -12,14 +10,9 @@ import {
   Bus,
   Zap,
   Footprints,
-  Leaf,
-  IndianRupee,
-  Clock,
   HelpCircle,
   ChevronDown,
   ChevronUp,
-  CheckCircle2,
-  ArrowRight,
 } from 'lucide-react';
 
 interface TripImpactComparatorProps {
@@ -33,52 +26,36 @@ export function TripImpactComparator({
   initialMode = 'petrol_car',
   currentAQI = 415,
 }: TripImpactComparatorProps) {
-  const [distanceKm, setDistanceKm] = useState<number>(initialDistanceKm);
-  const [baselineMode, setBaselineMode] = useState<TransportMode>(initialMode);
-  const [priorityFilter, setPriorityFilter] = useState<'balanced' | 'lowest_emissions' | 'lowest_cost' | 'fastest'>('balanced');
+  const {
+    distanceKm,
+    setDistanceKm,
+    priorityFilter,
+    setPriorityFilter,
+    impactResult,
+    sortedComparisons,
+    baselineComparison,
+  } = useTripImpact(initialDistanceKm, initialMode, currentAQI);
+
   const [showMethodology, setShowMethodology] = useState<boolean>(false);
 
-  const impactResult = useMemo(() => {
-    return calculateTripImpact(distanceKm, baselineMode, currentAQI);
-  }, [distanceKm, baselineMode, currentAQI]);
-
   const recommendedOption = impactResult.recommendedOption;
-  const baselineComparison = impactResult.comparisons.find((c) => c.isBaseline) || impactResult.comparisons[0];
-
-  const sortedComparisons = useMemo(() => {
-    const list = [...impactResult.comparisons];
-    if (priorityFilter === 'lowest_emissions') {
-      return list.sort((a, b) => a.co2EmittedKg - b.co2EmittedKg);
-    }
-    if (priorityFilter === 'lowest_cost') {
-      return list.sort((a, b) => a.monetaryCostINR - b.monetaryCostINR);
-    }
-    if (priorityFilter === 'fastest') {
-      return list.sort((a, b) => a.travelTimeMinutes - b.travelTimeMinutes);
-    }
-    return list.sort((a, b) => {
-      const scoreA = a.co2EmittedKg * 20 + a.travelTimeMinutes * 0.4 + a.monetaryCostINR * 0.2;
-      const scoreB = b.co2EmittedKg * 20 + b.travelTimeMinutes * 0.4 + b.monetaryCostINR * 0.2;
-      return scoreA - scoreB;
-    });
-  }, [impactResult, priorityFilter]);
 
   const getModeIcon = (mode: TransportMode) => {
     switch (mode) {
       case 'petrol_car':
       case 'diesel_car':
       case 'ev_car':
-        return <Car className="h-4 w-4" />;
+        return <Car className="h-4 w-4" aria-hidden="true" />;
       case 'petrol_bike':
-        return <Bike className="h-4 w-4" />;
+        return <Bike className="h-4 w-4" aria-hidden="true" />;
       case 'ev_scooter':
-        return <Zap className="h-4 w-4 text-cyan-400" />;
+        return <Zap className="h-4 w-4 text-cyan-400" aria-hidden="true" />;
       case 'metro':
-        return <Train className="h-4 w-4 text-emerald-400" />;
+        return <Train className="h-4 w-4 text-emerald-400" aria-hidden="true" />;
       case 'bus':
-        return <Bus className="h-4 w-4 text-emerald-400" />;
+        return <Bus className="h-4 w-4 text-emerald-400" aria-hidden="true" />;
       case 'walking_cycling':
-        return <Footprints className="h-4 w-4 text-lime-400" />;
+        return <Footprints className="h-4 w-4 text-lime-400" aria-hidden="true" />;
     }
   };
 
@@ -99,8 +76,11 @@ export function TripImpactComparator({
             </p>
           </div>
 
-          {/* Side by Side Choice Result */}
-          <div className="grid grid-cols-3 gap-3 shrink-0">
+          <div
+            className="grid grid-cols-3 gap-3 shrink-0"
+            aria-live="polite"
+            aria-atomic="true"
+          >
             <div className="rounded-xl bg-slate-800/60 p-3 text-center border border-slate-700/60">
               <span className="text-[10px] text-slate-400 block font-medium">CO₂ Avoided</span>
               <span className="text-xl font-black text-emerald-400 font-mono">
@@ -133,10 +113,10 @@ export function TripImpactComparator({
         <div className="mt-6 pt-5 border-t border-slate-800/80 grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-1.5">
             <div className="flex justify-between text-xs">
-              <span className="text-slate-400 font-medium">Your Usual Car Commute:</span>
+              <span className="text-slate-400 font-medium">Your Usual Commute ({baselineComparison.modeName}):</span>
               <span className="text-slate-200 font-mono">{baselineComparison.co2EmittedKg} kg CO₂</span>
             </div>
-            <div className="h-2.5 w-full bg-slate-800 rounded-full overflow-hidden">
+            <div className="h-2.5 w-full bg-slate-800 rounded-full overflow-hidden" aria-hidden="true">
               <div className="h-full bg-rose-500/80 rounded-full w-full" />
             </div>
           </div>
@@ -146,7 +126,7 @@ export function TripImpactComparator({
               <span className="text-emerald-400 font-medium">Recommended Choice (Metro / Rail):</span>
               <span className="text-emerald-300 font-mono">{recommendedOption.co2EmittedKg} kg CO₂</span>
             </div>
-            <div className="h-2.5 w-full bg-slate-800 rounded-full overflow-hidden">
+            <div className="h-2.5 w-full bg-slate-800 rounded-full overflow-hidden" aria-hidden="true">
               <div
                 className="h-full bg-emerald-400 rounded-full transition-all duration-700"
                 style={{
@@ -158,7 +138,7 @@ export function TripImpactComparator({
         </div>
       </div>
 
-      {/* 2. Interactive Trip Comparator Controls ("HOW SHOULD YOU TRAVEL?") */}
+      {/* 2. Interactive Trip Comparator Controls */}
       <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
@@ -168,10 +148,12 @@ export function TripImpactComparator({
             </p>
           </div>
 
-          {/* Quick distance stepper/slider */}
           <div className="flex items-center gap-3">
-            <span className="text-xs text-slate-400">One-way distance:</span>
+            <label htmlFor="trip-distance-slider" className="text-xs text-slate-400">
+              One-way distance:
+            </label>
             <input
+              id="trip-distance-slider"
               type="range"
               min="1"
               max="40"
@@ -190,15 +172,19 @@ export function TripImpactComparator({
         {/* Priority Filter Tabs */}
         <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-800/80 text-xs">
           <span className="text-slate-400 font-medium">Prioritize:</span>
-          {[
-            { id: 'balanced', label: 'Balanced' },
-            { id: 'lowest_emissions', label: 'Lowest Carbon' },
-            { id: 'lowest_cost', label: 'Lowest Cost' },
-            { id: 'fastest', label: 'Fastest' },
-          ].map((tab) => (
+          {(
+            [
+              { id: 'balanced', label: 'Balanced' },
+              { id: 'lowest_emissions', label: 'Lowest Carbon' },
+              { id: 'lowest_cost', label: 'Lowest Cost' },
+              { id: 'fastest', label: 'Fastest' },
+            ] as const
+          ).map((tab) => (
             <button
               key={tab.id}
-              onClick={() => setPriorityFilter(tab.id as typeof priorityFilter)}
+              type="button"
+              aria-pressed={priorityFilter === tab.id}
+              onClick={() => setPriorityFilter(tab.id as TripPriorityFilter)}
               className={`px-3 py-1 rounded-lg transition-colors cursor-pointer ${
                 priorityFilter === tab.id
                   ? 'bg-slate-800 text-cyan-300 font-semibold'
@@ -210,7 +196,6 @@ export function TripImpactComparator({
           ))}
         </div>
 
-        {/* Compact Scannable Comparison Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2">
           {sortedComparisons.slice(0, 4).map((c) => {
             const isRec = c.mode === recommendedOption.mode;
@@ -267,18 +252,28 @@ export function TripImpactComparator({
       {/* Methodology Drawer */}
       <div className="rounded-xl border border-slate-800/80 bg-slate-900/40 p-3.5">
         <button
+          type="button"
+          aria-expanded={showMethodology}
+          aria-controls="impact-methodology-panel"
           onClick={() => setShowMethodology(!showMethodology)}
           className="flex w-full items-center justify-between text-xs text-slate-400 hover:text-slate-200 transition-colors cursor-pointer"
         >
           <span className="flex items-center gap-1.5">
-            <HelpCircle className="h-3.5 w-3.5 text-cyan-400" />
-            How was this calculated? Transparent Methodology (ARAI & CPCB Emission Factors)
+            <HelpCircle className="h-3.5 w-3.5 text-cyan-400" aria-hidden="true" />
+            How was this calculated? Transparent Methodology (ARAI &amp; CPCB Emission Factors)
           </span>
-          {showMethodology ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+          {showMethodology ? (
+            <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+          ) : (
+            <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+          )}
         </button>
 
         {showMethodology && (
-          <div className="mt-3 pt-3 border-t border-slate-800 space-y-2 text-xs text-slate-400 animate-in fade-in duration-200">
+          <div
+            id="impact-methodology-panel"
+            className="mt-3 pt-3 border-t border-slate-800 space-y-2 text-xs text-slate-400 animate-in fade-in duration-200"
+          >
             <p>
               Calculations reference <strong>ARAI (Automotive Research Association of India)</strong> factors: Petrol ICE car @ ~142 g CO₂/km; Delhi Metro @ ~8.5 g CO₂/passenger-km; CNG bus @ ~26 g CO₂/passenger-km. All values are scientific approximations labeled as <em>Estimated</em>.
             </p>

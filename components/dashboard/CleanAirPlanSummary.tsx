@@ -3,15 +3,14 @@
 import React from 'react';
 import { CleanAirPlan } from '@/types/recommendation';
 import { Card } from '@/components/ui/Card';
-import { Badge } from '@/components/ui/Badge';
-import { ShieldCheck, ArrowRight, Info, AlertTriangle, ShieldX } from 'lucide-react';
+import { ShieldCheck, Info, ShieldX } from 'lucide-react';
 
 interface CleanAirPlanSummaryProps {
   plan: CleanAirPlan;
 }
 
 export function CleanAirPlanSummary({ plan }: CleanAirPlanSummaryProps) {
-  const { actions, headlineSummary, severeModeActive } = plan;
+  const { actions, headlineSummary } = plan;
 
   const getPriorityBadge = (priority: string) => {
     switch (priority) {

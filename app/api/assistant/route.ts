@@ -1,28 +1,47 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { AssistantQuerySchema } from '@/lib/validation/schemas';
 import { processAssistantQuery } from '@/lib/ai/assistant';
-import { checkRateLimit } from '@/lib/security/sanitizer';
+import {
+  checkRateLimit,
+  createRateLimitResponse,
+  getClientIp,
+} from '@/lib/security/sanitizer';
 
 export async function POST(request: NextRequest) {
   try {
-    const ip = request.headers.get('x-forwarded-for') || 'local';
-    const rateCheck = checkRateLimit(`assistant-${ip}`, 25, 60000);
+    const ip = getClientIp(request);
+    const rateCheck = checkRateLimit(`assistant-${ip}`, 10, 60_000);
     if (!rateCheck.allowed) {
-      return NextResponse.json({ error: 'Too many queries. Please wait 60 seconds before asking again.' }, { status: 429 });
+      return createRateLimitResponse(rateCheck.retryAfterSeconds);
     }
 
-    const body = await request.json();
-    const validated = AssistantQuerySchema.safeParse(body);
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json({ error: 'Invalid JSON request body.' }, { status: 400 });
+    }
 
+    const validated = AssistantQuerySchema.safeParse(body);
     if (!validated.success) {
-      return NextResponse.json({ error: 'Malformed assistant request', details: validated.error.format() }, { status: 400 });
+      return NextResponse.json(
+        { error: 'Malformed assistant request', details: validated.error.flatten() },
+        { status: 400 }
+      );
     }
 
     const { userMessage, context } = validated.data;
     const response = await processAssistantQuery(userMessage, context);
 
-    return NextResponse.json(response);
+    return NextResponse.json(response, {
+      headers: {
+        'X-RateLimit-Remaining': String(rateCheck.remaining),
+      },
+    });
   } catch {
-    return NextResponse.json({ error: 'Error generating grounded assistant response.' }, { status: 500 });
+    return NextResponse.json(
+      { error: 'Error generating grounded assistant response.' },
+      { status: 500 }
+    );
   }
 }

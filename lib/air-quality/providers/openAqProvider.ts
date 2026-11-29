@@ -1,7 +1,7 @@
 import { AirQualityProvider } from './providerInterface';
-import { AirQualitySnapshot, MonitoringStation, PollutantType } from '@/types/airQuality';
-import { calculateCompositeNAQI, getCategoryFromAQI } from '../naqi';
+import { AirQualitySnapshot, MonitoringStation } from '@/types/airQuality';
 import { DemoAirQualityProvider } from './demoProvider';
+import { env } from '@/lib/env';
 
 export class OpenAQProvider implements AirQualityProvider {
   name = 'OpenAQ';
@@ -9,7 +9,7 @@ export class OpenAQProvider implements AirQualityProvider {
   private fallbackProvider = new DemoAirQualityProvider();
 
   constructor(apiKey?: string) {
-    this.apiKey = apiKey || process.env.OPENAQ_API_KEY;
+    this.apiKey = apiKey || env.OPENAQ_API_KEY;
   }
 
   async getCityAirQuality(cityName: string): Promise<AirQualitySnapshot> {

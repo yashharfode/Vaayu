@@ -31,7 +31,7 @@ describe('Deterministic Clean-Air Recommendation Engine', () => {
     const plan = generateDeterministicCleanAirPlan(moderateScenario.airQualitySnapshot, DEFAULT_USER_PROFILE);
 
     expect(plan.timeline.length).toBe(5);
-    expect(plan.timeline[0].time).toBe('06:00 AM');
-    expect(plan.timeline[1].activityType).toBe('commute');
+    expect(plan.timeline[0]?.time).toBe('06:00 AM');
+    expect(plan.timeline[1]?.activityType).toBe('commute');
   });
 });

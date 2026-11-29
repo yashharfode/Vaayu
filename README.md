@@ -136,37 +136,40 @@ Judges can instantly test all edge cases and user personas via the top navigatio
 
 ## 🔒 Security & Privacy Implementation
 
-- **Prompt Injection Defense:** Regex and pattern analysis sanitizes inputs against jailbreaks (`ignore previous instructions`, `system prompt`, etc.).
-- **Zero API Key Leakage:** All LLM and provider keys remain strictly server-side.
-- **Strict Input Validation:** Zod schemas guard every API boundary (`/api/air-quality`, `/api/impact/calculate`, `/api/assistant`).
-- **Rate Limiting:** In-memory sliding window protects against Denial of Service.
+- **HTTP Security Headers (`next.config.ts`):** Enforces `Content-Security-Policy`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, and `Permissions-Policy`.
+- **Prompt Injection & XSS Defense (`lib/security/sanitizer.ts`):** Detects jailbreak patterns and strips unsafe `<script>`, `<iframe>`, event-handler, and `javascript:` constructs on both user inputs and AI responses.
+- **Centralized Zod Environment Validation (`lib/env.ts`):** Safely validates optional server-side API keys (`OPENAI_API_KEY`, `GEMINI_API_KEY`, `OPENAQ_API_KEY`) without exposing secrets to the browser or crashing when keys are omitted.
+- **Strict Input Validation (`lib/validation/schemas.ts`):** Zod schemas guard every API route boundary (`/api/air-quality`, `/api/impact/calculate`, `/api/assistant`, `/api/recommendations`, `/api/community`, `/api/location/search`), enforcing `.trim().min(1).max(500)` on assistant queries.
+- **Sliding-Window Rate Limiting:** Per-IP sliding-window rate limits across all API routes returning `429 Too Many Requests` with `Retry-After` headers.
 - **Privacy by Design:** No individual GPS track or sensitive health diagnoses stored.
 
 ---
 
-## ♿ Accessibility (WCAG 2.2 AA Compliance)
+## ♿ Accessibility (WCAG 2.1 / 2.2 AA Compliance)
 
-- **Semantic HTML & ARIA:** `role="dialog"`, `role="alert"`, `aria-live="assertive"`.
-- **No Color-Alone Status:** Every AQI indicator pairs color with prominent text labels (e.g., `"428 — Severe"`).
-- **Keyboard Navigable:** Visible focus rings (`:focus-visible`) across all buttons, dropdowns, and tabs.
-- **Screen Reader Support:** Accessible labels on sliders, modals, and buttons.
+- **Semantic HTML & ARIA:** `role="meter"` on the CPCB NAQI radial gauge, `aria-live="polite"` regions on dynamic updates, `aria-expanded` / `aria-controls` on accordions, and `Escape` key + focus management on dialogs.
+- **No Color-Alone Status:** Every AQI indicator pairs color with prominent text labels (e.g., `"415 — SEVERE"`).
+- **Automated `vitest-axe` Verification:** Zero critical accessibility violations verified across core components (`AQIHero`, `WhatShouldIDoNow`, `TripImpactComparator`, `HouseholdContextBar`, `PollutantDetails`).
 
 ---
 
-## 🧪 Testing Strategy
+## 🧪 Testing Strategy & Verification
 
-Run unit and integration tests with Vitest:
+Run the full verification suite (typecheck, lint, tests with V8 coverage, and production build):
 
 ```bash
-npm test
+npm run verify
 ```
 
-### Verified Test Suites:
-- `tests/unit/naqi.test.ts`: CPCB breakpoints, PM2.5/PM10 sub-indices, dominant pollutant selection.
-- `tests/unit/impact.test.ts`: ARAI emission calculations, cost formulas, boundary constraints.
+### Verified Test Suites (34 Tests • >92% Line & Statement Coverage):
+- `tests/unit/naqi.test.ts`: CPCB breakpoints, `NaN`/negative/`500+` boundaries, dominant pollutant selection.
+- `tests/unit/impact.test.ts`: ARAI emission calculations, indoor infiltration physics (`constants/airQualityPhysics.ts`), boundary constraints.
 - `tests/unit/recommendations.test.ts`: GRAP Stage IV triggers, vulnerable household rules, 24h timeline.
-- `tests/unit/security.test.ts`: Prompt injection detection, input sanitization, rate limiter, Zod schemas.
-- `tests/integration/api-routes.test.ts`: End-to-end pipeline from data ingestion to grounded AI output.
+- `tests/unit/security.test.ts`: Prompt injection detection, XSS stripping, sliding-window rate limiter, `env.ts` & Zod schemas.
+- `tests/unit/assistant-and-providers.test.ts`: Grounded AI decision branches, OpenAI fallback, `OpenAQProvider`.
+- `tests/unit/hooks.test.tsx`: `useAirQuality` and `useTripImpact` React hook behavior.
+- `tests/integration/api-routes.test.ts`: End-to-end API route tests (`400`, `429` + `Retry-After`, `503` simulation, grounded responses).
+- `tests/accessibility/components.a11y.test.tsx`: Interactive UI transitions and `vitest-axe` zero-violation checks.
 
 ---
 

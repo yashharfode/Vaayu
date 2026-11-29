@@ -8,7 +8,6 @@ import {
   Wind,
   Moon,
   Clock,
-  Car,
   ChevronDown,
   ChevronUp,
 } from 'lucide-react';
@@ -24,15 +23,15 @@ export function DayPlannerTimeline({ timeline }: DayPlannerTimelineProps) {
   const getSlotIcon = (activityType: string) => {
     switch (activityType) {
       case 'workout':
-        return <Dumbbell className="h-4 w-4 text-cyan-400" />;
+        return <Dumbbell className="h-4 w-4 text-cyan-400" aria-hidden="true" />;
       case 'commute':
-        return <Train className="h-4 w-4 text-emerald-400" />;
+        return <Train className="h-4 w-4 text-emerald-400" aria-hidden="true" />;
       case 'ventilation':
-        return <Wind className="h-4 w-4 text-amber-400" />;
+        return <Wind className="h-4 w-4 text-amber-400" aria-hidden="true" />;
       case 'indoor':
-        return <Moon className="h-4 w-4 text-indigo-400" />;
+        return <Moon className="h-4 w-4 text-indigo-400" aria-hidden="true" />;
       default:
-        return <Clock className="h-4 w-4 text-slate-400" />;
+        return <Clock className="h-4 w-4 text-slate-400" aria-hidden="true" />;
     }
   };
 
@@ -52,10 +51,10 @@ export function DayPlannerTimeline({ timeline }: DayPlannerTimelineProps) {
         </p>
       </div>
 
-      {/* Clean, Compact Timeline List */}
       <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4 md:p-5 divide-y divide-slate-800/80">
         {timeline.map((slot, idx) => {
           const isExpanded = expandedIndex === idx;
+          const slotPanelId = `planner-slot-${idx}`;
 
           return (
             <div key={idx} className="py-3.5 first:pt-0 last:pb-0 space-y-2">
@@ -91,23 +90,31 @@ export function DayPlannerTimeline({ timeline }: DayPlannerTimelineProps) {
                   </span>
 
                   <button
+                    type="button"
+                    aria-expanded={isExpanded}
+                    aria-controls={slotPanelId}
                     onClick={() => setExpandedIndex(isExpanded ? null : idx)}
                     className="p-1 text-slate-400 hover:text-slate-200 transition-colors cursor-pointer"
-                    aria-label={isExpanded ? 'Collapse item' : 'Expand item'}
+                    aria-label={isExpanded ? `Collapse ${slot.title} details` : `Expand ${slot.title} details`}
                   >
-                    {isExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                    {isExpanded ? (
+                      <ChevronUp className="h-4 w-4" aria-hidden="true" />
+                    ) : (
+                      <ChevronDown className="h-4 w-4" aria-hidden="true" />
+                    )}
                   </button>
                 </div>
               </div>
 
-              {/* Mobile primary recommendation preview */}
               <div className="text-xs text-slate-300 pl-19 sm:hidden">
                 → {slot.recommendedChoice}
               </div>
 
-              {/* Expanded Details */}
               {isExpanded && (
-                <div className="pl-19 text-xs text-slate-400 space-y-1.5 pt-1 animate-in fade-in duration-150">
+                <div
+                  id={slotPanelId}
+                  className="pl-19 text-xs text-slate-400 space-y-1.5 pt-1 animate-in fade-in duration-150"
+                >
                   <p className="text-slate-300">
                     <strong className="text-slate-200">Why it matters:</strong> {slot.whyItMatters}
                   </p>

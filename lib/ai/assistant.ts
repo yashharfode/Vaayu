@@ -1,8 +1,9 @@
 import { AssistantStructuredResponse } from '@/types/assistant';
 import { calculateTripImpact } from '../impact/calculator';
-import { detectPromptInjection, sanitizeUserInput } from '../security/sanitizer';
+import { detectPromptInjection, sanitizeUserInput, stripUnsafeMarkup } from '../security/sanitizer';
 import { AssistantStructuredOutputSchema } from '../validation/schemas';
 import { TransportMode } from '@/types/userProfile';
+import { env } from '../env';
 
 interface AssistantContext {
   city: string;
@@ -55,8 +56,8 @@ export async function processAssistantQuery(
 
   const baselineSavings = tripImpact.recommendedOption;
 
-  // 3. Check for OpenAI API integration
-  const apiKey = process.env.OPENAI_API_KEY;
+  // 3. Check for OpenAI API integration via validated env
+  const apiKey = env.OPENAI_API_KEY;
 
   if (apiKey) {
     try {
@@ -128,9 +129,28 @@ RESPONSE SCHEMA:
           const validated = AssistantStructuredOutputSchema.safeParse(parsed);
           if (validated.success) {
             // Guarantee that numerical fields remain anchored to deterministic calculation
-            validated.data.quantifiedImpactGrounded.co2DifferenceKg = baselineSavings.co2AvoidedKg;
-            validated.data.quantifiedImpactGrounded.costDifferenceINR = baselineSavings.monetarySavingsINR;
-            return validated.data;
+            // and all textual fields are stripped of unsafe HTML/script constructs
+            const safe = validated.data;
+            return {
+              summary: stripUnsafeMarkup(safe.summary),
+              directRecommendation: stripUnsafeMarkup(safe.directRecommendation),
+              whyItMatters: stripUnsafeMarkup(safe.whyItMatters),
+              sustainableAlternative: stripUnsafeMarkup(safe.sustainableAlternative),
+              quantifiedImpactGrounded: {
+                co2DifferenceKg: baselineSavings.co2AvoidedKg,
+                costDifferenceINR: baselineSavings.monetarySavingsINR,
+                travelTimeDifferenceMins: baselineSavings.travelTimeDeltaMinutes,
+                exposureBenefit: safe.quantifiedImpactGrounded.exposureBenefit
+                  ? stripUnsafeMarkup(safe.quantifiedImpactGrounded.exposureBenefit)
+                  : undefined,
+              },
+              recommendedActions: safe.recommendedActions.map((act) => ({
+                title: stripUnsafeMarkup(act.title),
+                reason: stripUnsafeMarkup(act.reason),
+                priority: act.priority,
+              })),
+              officialGuidanceDisclaimer: stripUnsafeMarkup(safe.officialGuidanceDisclaimer),
+            };
           }
         }
       }

@@ -212,7 +212,7 @@ export class DemoAirQualityProvider implements AirQualityProvider {
 
   async getCityAirQuality(cityName: string): Promise<AirQualitySnapshot> {
     const key = cityName.toLowerCase().trim();
-    const cityData = INDIAN_STATIONS_DATASET[key] || INDIAN_STATIONS_DATASET['delhi'];
+    const cityData = INDIAN_STATIONS_DATASET[key] ?? INDIAN_STATIONS_DATASET['delhi']!;
 
     const composite = calculateCompositeNAQI(cityData.pollutantConcentrations);
     const catDetails = getCategoryFromAQI(composite.aqi);
@@ -258,7 +258,9 @@ export class DemoAirQualityProvider implements AirQualityProvider {
     return this.getCityAirQuality(closestKey);
   }
 
-  async getNearbyStations(lat: number, lon: number): Promise<MonitoringStation[]> {
+  async getNearbyStations(_lat: number, _lon: number): Promise<MonitoringStation[]> {
+    void _lat;
+    void _lon;
     return Object.values(INDIAN_STATIONS_DATASET).map((item) => item.station);
   }
 

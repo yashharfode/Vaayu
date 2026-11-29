@@ -15,7 +15,6 @@ export function AQIGauge({ snapshot }: AQIGaugeProps) {
     category,
     categoryColor,
     categoryDescription,
-    healthImplications,
     cautionaryStatement,
     dominantPollutant,
     station,

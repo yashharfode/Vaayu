@@ -1,17 +1,14 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { assessIndoorAir } from '@/lib/indoor/advisor';
 import { UserProfile } from '@/types/userProfile';
 import {
   Home,
-  Wind,
-  Fan,
   Bed,
   Utensils,
   Baby,
   CheckCircle2,
-  AlertTriangle,
   Info,
 } from 'lucide-react';
 
@@ -23,8 +20,13 @@ interface IndoorAirSectionProps {
 export function IndoorAirSection({ outdoorAQI, profile }: IndoorAirSectionProps) {
   const [selectedRoom, setSelectedRoom] = useState<'bedroom' | 'living_room' | 'kitchen' | 'study_kids_room'>('bedroom');
 
-  const assessment = assessIndoorAir(outdoorAQI, profile);
-  const currentRoom = assessment.roomGuidelines.find((r) => r.room === selectedRoom) || assessment.roomGuidelines[0];
+  const assessment = useMemo(
+    () => assessIndoorAir(outdoorAQI, profile),
+    [outdoorAQI, profile]
+  );
+  const currentRoom =
+    assessment.roomGuidelines.find((r) => r.room === selectedRoom) ??
+    assessment.roomGuidelines[0]!;
 
   const getRoomIcon = (room: string) => {
     switch (room) {

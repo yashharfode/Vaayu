@@ -1,9 +1,13 @@
 'use client';
 
-import React from 'react';
-import { UserProfile } from '@/types/userProfile';
+import React, { useEffect, useRef } from 'react';
+import {
+  OutdoorExerciseHabit,
+  TransportMode,
+  UserProfile,
+} from '@/types/userProfile';
 import { Button } from '@/components/ui/Button';
-import { X, User, Shield, Briefcase, Car, Dumbbell } from 'lucide-react';
+import { X, User } from 'lucide-react';
 
 interface ProfileModalProps {
   isOpen: boolean;
@@ -13,6 +17,21 @@ interface ProfileModalProps {
 }
 
 export function ProfileModal({ isOpen, onClose, profile, onUpdateProfile }: ProfileModalProps) {
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    closeBtnRef.current?.focus();
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   const handleApplyPreset = (presetType: 'student' | 'family' | 'outdoor_worker' | 'office') => {
@@ -77,27 +96,30 @@ export function ProfileModal({ isOpen, onClose, profile, onUpdateProfile }: Prof
       <div className="relative w-full max-w-lg rounded-3xl border border-slate-800 bg-slate-900 p-6 shadow-2xl text-slate-100 max-h-[90vh] overflow-y-auto space-y-5">
         <div className="flex items-center justify-between pb-3 border-b border-slate-800">
           <div className="flex items-center gap-2">
-            <User className="h-5 w-5 text-cyan-400" />
+            <User className="h-5 w-5 text-cyan-400" aria-hidden="true" />
             <h2 id="profile-modal-title" className="text-lg font-bold text-white">
               Personalize Your Clean-Air Context
             </h2>
           </div>
           <button
+            ref={closeBtnRef}
+            type="button"
             onClick={onClose}
-            aria-label="Close dialog"
+            aria-label="Close personalization dialog"
             className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white transition-colors cursor-pointer"
           >
-            <X className="h-5 w-5" />
+            <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
 
-        {/* Quick Presets for Demo */}
+        {/* Quick Presets */}
         <div className="space-y-2">
           <span className="text-xs font-semibold text-slate-400">
-            One-Click Persona Presets for Hackathon Testing:
+            Quick Persona Presets:
           </span>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             <button
+              type="button"
               onClick={() => handleApplyPreset('student')}
               className={`p-2 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
                 profile.occupation === 'student'
@@ -108,9 +130,10 @@ export function ProfileModal({ isOpen, onClose, profile, onUpdateProfile }: Prof
               🎓 Student
             </button>
             <button
+              type="button"
               onClick={() => handleApplyPreset('family')}
               className={`p-2 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
-                profile.hasChildren && profile.hasElderly
+                profile.hasChildren && profile.hasElderly && profile.occupation === 'homemaker'
                   ? 'border-cyan-400 bg-cyan-950/60 text-cyan-300'
                   : 'border-slate-800 bg-slate-800/60 hover:bg-slate-800 text-slate-300'
               }`}
@@ -118,6 +141,7 @@ export function ProfileModal({ isOpen, onClose, profile, onUpdateProfile }: Prof
               👨‍👩‍👧‍👦 Family
             </button>
             <button
+              type="button"
               onClick={() => handleApplyPreset('outdoor_worker')}
               className={`p-2 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
                 profile.occupation === 'outdoor_worker'
@@ -128,6 +152,7 @@ export function ProfileModal({ isOpen, onClose, profile, onUpdateProfile }: Prof
               🛵 Delivery Worker
             </button>
             <button
+              type="button"
               onClick={() => handleApplyPreset('office')}
               className={`p-2 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
                 profile.occupation === 'office_worker'
@@ -142,14 +167,20 @@ export function ProfileModal({ isOpen, onClose, profile, onUpdateProfile }: Prof
 
         {/* Form Inputs */}
         <div className="space-y-4 text-xs">
-          {/* Transport Mode & Distance */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label htmlFor="modal-transport-mode" className="text-slate-300 font-semibold block">Primary Commute Vehicle</label>
+              <label htmlFor="modal-transport-mode" className="text-slate-300 font-semibold block">
+                Primary Commute Vehicle
+              </label>
               <select
                 id="modal-transport-mode"
                 value={profile.primaryTransportMode}
-                onChange={(e) => onUpdateProfile({ ...profile, primaryTransportMode: e.target.value as any })}
+                onChange={(e) =>
+                  onUpdateProfile({
+                    ...profile,
+                    primaryTransportMode: e.target.value as TransportMode,
+                  })
+                }
                 className="w-full rounded-xl border border-slate-700 bg-slate-800 p-2 text-slate-100"
               >
                 <option value="petrol_car">Personal Petrol Car</option>
@@ -163,22 +194,31 @@ export function ProfileModal({ isOpen, onClose, profile, onUpdateProfile }: Prof
             </div>
 
             <div className="space-y-1">
-              <label htmlFor="modal-commute-distance" className="text-slate-300 font-semibold block">Commute Distance (km)</label>
+              <label htmlFor="modal-commute-distance" className="text-slate-300 font-semibold block">
+                Commute Distance (km)
+              </label>
               <input
                 id="modal-commute-distance"
                 type="number"
                 min="1"
                 max="100"
                 value={profile.commuteDistanceKm}
-                onChange={(e) => onUpdateProfile({ ...profile, commuteDistanceKm: Number(e.target.value) })}
+                onChange={(e) => {
+                  const val = Number(e.target.value);
+                  onUpdateProfile({
+                    ...profile,
+                    commuteDistanceKm: Number.isFinite(val) && val > 0 ? val : 1,
+                  });
+                }}
                 className="w-full rounded-xl border border-slate-700 bg-slate-800 p-2 text-slate-100 font-mono"
               />
             </div>
           </div>
 
-          {/* Household Flags */}
           <div className="rounded-2xl bg-slate-800/50 p-3 space-y-2">
-            <span className="font-semibold text-slate-300 block">Vulnerable Household Members:</span>
+            <span className="font-semibold text-slate-300 block">
+              Vulnerable Household Members &amp; Home Setup:
+            </span>
             <div className="flex flex-wrap gap-4">
               <label className="flex items-center gap-2 cursor-pointer">
                 <input
@@ -212,13 +252,19 @@ export function ProfileModal({ isOpen, onClose, profile, onUpdateProfile }: Prof
             </div>
           </div>
 
-          {/* Outdoor Habit */}
           <div className="space-y-1">
-            <label htmlFor="modal-exercise-habit" className="text-slate-300 font-semibold block">Outdoor Workout Routine</label>
+            <label htmlFor="modal-exercise-habit" className="text-slate-300 font-semibold block">
+              Outdoor Workout Routine
+            </label>
             <select
               id="modal-exercise-habit"
               value={profile.outdoorExercise}
-              onChange={(e) => onUpdateProfile({ ...profile, outdoorExercise: e.target.value as any })}
+              onChange={(e) =>
+                onUpdateProfile({
+                  ...profile,
+                  outdoorExercise: e.target.value as OutdoorExerciseHabit,
+                })
+              }
               className="w-full rounded-xl border border-slate-700 bg-slate-800 p-2 text-slate-100"
             >
               <option value="early_morning">Early Morning Outdoor Running/Walking (06:00 - 08:00 AM)</option>
@@ -230,8 +276,8 @@ export function ProfileModal({ isOpen, onClose, profile, onUpdateProfile }: Prof
         </div>
 
         <div className="pt-3 border-t border-slate-800 flex justify-end gap-2">
-          <Button variant="primary" size="md" onClick={onClose}>
-            Apply & View Decisions
+          <Button type="button" variant="primary" size="md" onClick={onClose}>
+            Apply &amp; View Decisions
           </Button>
         </div>
       </div>

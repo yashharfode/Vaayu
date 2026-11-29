@@ -57,22 +57,35 @@ export const UserProfileSchema = z.object({
 });
 
 export const AssistantQuerySchema = z.object({
-  userMessage: z.string().min(1).max(1000),
+  userMessage: z.string().trim().min(1, 'Message cannot be empty').max(500, 'Message exceeds 500 characters'),
   context: z.object({
-    city: z.string().default('Delhi'),
+    city: z.string().trim().min(1).max(100).default('Delhi'),
     aqi: z.number().min(0).max(1000).default(300),
-    category: z.string().default('Poor'),
-    dominantPollutant: z.string().default('pm25'),
+    category: z.string().trim().min(1).max(40).default('Poor'),
+    dominantPollutant: z.string().trim().min(1).max(20).default('pm25'),
     userProfile: z.object({
-      occupation: z.string().default('office_worker'),
-      primaryTransportMode: z.string().default('petrol_car'),
-      commuteDistanceKm: z.number().default(12),
+      occupation: z.string().trim().max(50).default('office_worker'),
+      primaryTransportMode: z.string().trim().max(50).default('petrol_car'),
+      commuteDistanceKm: z.number().min(0).max(200).default(12),
       hasChildren: z.boolean().default(false),
       hasElderly: z.boolean().default(false),
       hasAirPurifier: z.boolean().default(true),
-      outdoorExercise: z.string().default('early_morning'),
+      outdoorExercise: z.string().trim().max(50).default('early_morning'),
     }),
   }),
+});
+
+export const CommunityPledgeRequestSchema = z.object({
+  pledgeId: z.string().trim().min(1).max(64).regex(/^[a-z0-9-]+$/i, 'Invalid pledge identifier'),
+});
+
+export const RecommendationRequestSchema = z.object({
+  snapshot: z.object({
+    aqi: z.number().min(0).max(1000),
+    category: z.enum(['Good', 'Satisfactory', 'Moderate', 'Poor', 'Very Poor', 'Severe']),
+    grapStage: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3), z.literal(4)]).optional(),
+  }).passthrough(),
+  profile: UserProfileSchema,
 });
 
 export const AssistantStructuredOutputSchema = z.object({

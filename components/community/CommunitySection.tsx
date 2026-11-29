@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { CommunityMetric, CommunityPledgeAction } from '@/types/community';
-import { Users, Leaf, Train, CheckCircle2, ShieldCheck, Heart } from 'lucide-react';
+import { ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { formatNumber } from '@/lib/utils';
 

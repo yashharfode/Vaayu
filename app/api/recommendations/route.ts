@@ -1,19 +1,40 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { generateDeterministicCleanAirPlan } from '@/lib/recommendations/engine';
+import { RecommendationRequestSchema } from '@/lib/validation/schemas';
 import { AirQualitySnapshot } from '@/types/airQuality';
-import { UserProfile } from '@/types/userProfile';
+import {
+  checkRateLimit,
+  createRateLimitResponse,
+  getClientIp,
+} from '@/lib/security/sanitizer';
 
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
-    const snapshot: AirQualitySnapshot = body?.snapshot;
-    const profile: UserProfile = body?.profile;
-
-    if (!snapshot || !profile) {
-      return NextResponse.json({ error: 'Both snapshot and profile are required.' }, { status: 400 });
+    const ip = getClientIp(request);
+    const rateCheck = checkRateLimit(`recommendations-${ip}`, 60, 60_000);
+    if (!rateCheck.allowed) {
+      return createRateLimitResponse(rateCheck.retryAfterSeconds);
     }
 
-    const plan = generateDeterministicCleanAirPlan(snapshot, profile);
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json({ error: 'Invalid JSON request body.' }, { status: 400 });
+    }
+
+    const validated = RecommendationRequestSchema.safeParse(body);
+    if (!validated.success) {
+      return NextResponse.json(
+        { error: 'Invalid snapshot or profile payload.', details: validated.error.flatten() },
+        { status: 400 }
+      );
+    }
+
+    const plan = generateDeterministicCleanAirPlan(
+      validated.data.snapshot as unknown as AirQualitySnapshot,
+      validated.data.profile
+    );
     return NextResponse.json(plan);
   } catch {
     return NextResponse.json({ error: 'Failed to generate clean air plan.' }, { status: 500 });

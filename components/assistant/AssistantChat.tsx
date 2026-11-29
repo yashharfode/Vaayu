@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { AssistantMessage, AssistantStructuredResponse } from '@/types/assistant';
 import { AirQualitySnapshot } from '@/types/airQuality';
 import { UserProfile } from '@/types/userProfile';
@@ -12,8 +12,6 @@ import {
   IndianRupee,
   Clock,
   Code2,
-  CheckCircle2,
-  HelpCircle,
   ShieldCheck,
 } from 'lucide-react';
 
@@ -43,13 +41,15 @@ export function AssistantChat({ snapshot, profile }: AssistantChatProps) {
   const [input, setInput] = useState<string>('');
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [showInspector, setShowInspector] = useState<boolean>(false);
+  const msgCounterRef = useRef<number>(0);
 
   const handleSend = async (queryText?: string) => {
     const textToSend = (queryText || input).trim();
     if (!textToSend || isLoading) return;
 
+    msgCounterRef.current += 1;
     const userMsg: AssistantMessage = {
-      id: `user-${Date.now()}`,
+      id: `user-${msgCounterRef.current}`,
       role: 'user',
       content: textToSend,
       timestamp: 'Just now',
@@ -86,8 +86,9 @@ export function AssistantChat({ snapshot, profile }: AssistantChatProps) {
       if (!res.ok) throw new Error('Assistant API error');
       const data: AssistantStructuredResponse = await res.json();
 
+      msgCounterRef.current += 1;
       const assistantMsg: AssistantMessage = {
-        id: `assistant-${Date.now()}`,
+        id: `assistant-${msgCounterRef.current}`,
         role: 'assistant',
         content: data.summary,
         structuredResponse: data,
@@ -96,10 +97,11 @@ export function AssistantChat({ snapshot, profile }: AssistantChatProps) {
 
       setMessages((prev) => [...prev, assistantMsg]);
     } catch {
+      msgCounterRef.current += 1;
       setMessages((prev) => [
         ...prev,
         {
-          id: `fallback-${Date.now()}`,
+          id: `fallback-${msgCounterRef.current}`,
           role: 'assistant',
           content: `Under current ${snapshot.category} conditions (${snapshot.aqi} AQI in ${snapshot.station.city}), minimize outdoor exertion and prefer enclosed rail transit (Metro) over open-air driving or two-wheelers.`,
           timestamp: 'Just now',
