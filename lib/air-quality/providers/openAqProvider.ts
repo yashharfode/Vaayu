@@ -2,6 +2,7 @@ import { AirQualityProvider } from './providerInterface';
 import { AirQualitySnapshot, MonitoringStation } from '@/types/airQuality';
 import { DemoAirQualityProvider } from './demoProvider';
 import { env } from '@/lib/env';
+import { logSafeDiagnostic } from '@/lib/security/sanitizer';
 
 /**
  * OpenAQ v3 air-quality provider with automatic timeout handling and
@@ -42,7 +43,7 @@ export class OpenAQProvider implements AirQualityProvider {
 
       return this.fallbackProvider.getCityAirQuality(cityName);
     } catch (err: unknown) {
-      console.warn('[OpenAQProvider] Upstream request failed; delegating to CPCB fallback:', err);
+      logSafeDiagnostic('OpenAQProvider', err);
       return this.fallbackProvider.getCityAirQuality(cityName);
     }
   }

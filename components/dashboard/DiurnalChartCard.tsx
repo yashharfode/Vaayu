@@ -52,7 +52,7 @@ export function DiurnalChartCard({ outdoorPm25, hasAirPurifier }: DiurnalChartCa
       })
       .join(' ');
 
-  const middayPoint = series[5] ?? series[0]!;
+  const middayPoint = series[5] ?? series[0] ?? { hour: '15', outdoor: 100, indoor: 25 };
 
   return (
     <section

@@ -5,8 +5,6 @@ import {
   POLLUTANT_STANDARD_LIMITS,
 } from '@/constants/airQualityPhysics';
 
-export const STANDARD_LIMITS = POLLUTANT_STANDARD_LIMITS;
-
 export interface AQICategoryMetadata {
   category: AQICategory;
   categoryColor: string;
@@ -121,6 +119,24 @@ export function getCategoryFromAQI(aqi: number): AQICategoryMetadata {
   };
 }
 
+function buildMeasurement(
+  code: PollutantType,
+  concentrations: Partial<Record<PollutantType, number>>
+): PollutantMeasurement {
+  const rawVal = concentrations[code] ?? 0;
+  const safeVal = Number.isFinite(rawVal) && rawVal > 0 ? rawVal : 0;
+  const standard = POLLUTANT_STANDARD_LIMITS[code];
+  return {
+    code,
+    name: standard.name,
+    unit: standard.unit,
+    value: Number(safeVal.toFixed(1)),
+    subIndex: calculateSubIndex(code, safeVal),
+    indianStandardLimit: standard.indian24h,
+    whoGuidelineLimit: standard.who24h,
+  };
+}
+
 /**
  * Computes the composite Indian NAQI across all monitored pollutants and identifies
  * the dominant pollutant driving the overall score.
@@ -132,36 +148,23 @@ export function calculateCompositeNAQI(
   dominantPollutant: PollutantType;
   pollutantMeasurements: Record<PollutantType, PollutantMeasurement>;
 } {
-  const measurements: Partial<Record<PollutantType, PollutantMeasurement>> = {};
+  const pollutantMeasurements: Record<PollutantType, PollutantMeasurement> = {
+    pm25: buildMeasurement('pm25', pollutantConcentrations),
+    pm10: buildMeasurement('pm10', pollutantConcentrations),
+    no2: buildMeasurement('no2', pollutantConcentrations),
+    so2: buildMeasurement('so2', pollutantConcentrations),
+    co: buildMeasurement('co', pollutantConcentrations),
+    o3: buildMeasurement('o3', pollutantConcentrations),
+  };
+
   let maxSubIndex = 0;
   let dominant: PollutantType = 'pm25';
-  const allPollutants: PollutantType[] = ['pm25', 'pm10', 'no2', 'so2', 'co', 'o3'];
-
-  for (const p of allPollutants) {
-    const rawVal = pollutantConcentrations[p] ?? 0;
-    const safeVal = Number.isFinite(rawVal) && rawVal > 0 ? rawVal : 0;
-    const subIdx = calculateSubIndex(p, safeVal);
-    const standard = POLLUTANT_STANDARD_LIMITS[p];
-
-    measurements[p] = {
-      code: p,
-      name: standard.name,
-      unit: standard.unit,
-      value: Number(safeVal.toFixed(1)),
-      subIndex: subIdx,
-      indianStandardLimit: standard.indian24h,
-      whoGuidelineLimit: standard.who24h,
-    };
-
-    if (subIdx > maxSubIndex) {
-      maxSubIndex = subIdx;
-      dominant = p;
+  for (const m of Object.values(pollutantMeasurements)) {
+    if (m.subIndex > maxSubIndex) {
+      maxSubIndex = m.subIndex;
+      dominant = m.code;
     }
   }
 
-  return {
-    aqi: maxSubIndex,
-    dominantPollutant: dominant,
-    pollutantMeasurements: measurements as Record<PollutantType, PollutantMeasurement>,
-  };
+  return { aqi: maxSubIndex, dominantPollutant: dominant, pollutantMeasurements };
 }

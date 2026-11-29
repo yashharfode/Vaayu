@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { AssistantQuerySchema } from '@/lib/validation/schemas';
 import { processAssistantQuery } from '@/lib/ai/assistant';
 import { enforceRouteRateLimit, parseAndValidateBody } from '@/lib/api/routeHelpers';
+import { logSafeDiagnostic } from '@/lib/security/sanitizer';
 
 /**
  * POST /api/assistant — Answers user clean-air questions grounded strictly
@@ -24,7 +25,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       headers: { 'X-RateLimit-Remaining': String(rate.remaining) },
     });
   } catch (err: unknown) {
-    console.error('[api/assistant] Failed to process query:', err);
+    logSafeDiagnostic('api/assistant', err);
     return NextResponse.json(
       { error: 'Error generating grounded assistant response.' },
       { status: 500 }

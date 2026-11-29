@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { generateDeterministicCleanAirPlan } from '@/lib/recommendations/engine';
 import { RecommendationRequestSchema } from '@/lib/validation/schemas';
-import { AirQualitySnapshot } from '@/types/airQuality';
 import { enforceRouteRateLimit, parseAndValidateBody } from '@/lib/api/routeHelpers';
+import { logSafeDiagnostic } from '@/lib/security/sanitizer';
 
 /**
  * POST /api/recommendations — Generates a personalized deterministic clean-air
@@ -20,13 +20,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     );
     if (!body.ok) return body.response;
 
-    const plan = generateDeterministicCleanAirPlan(
-      body.data.snapshot as unknown as AirQualitySnapshot,
-      body.data.profile
-    );
+    const plan = generateDeterministicCleanAirPlan(body.data.snapshot, body.data.profile);
     return NextResponse.json(plan);
   } catch (err: unknown) {
-    console.error('[api/recommendations] Generation error:', err);
+    logSafeDiagnostic('api/recommendations', err);
     return NextResponse.json({ error: 'Failed to generate clean air plan.' }, { status: 500 });
   }
 }

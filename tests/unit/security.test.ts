@@ -5,6 +5,7 @@ import {
   detectPromptInjection,
   checkRateLimit,
   getClientIp,
+  logSafeDiagnostic,
 } from '@/lib/security/sanitizer';
 import { UserProfileSchema, AssistantQuerySchema } from '@/lib/validation/schemas';
 import { env, hasExternalAiProvider } from '@/lib/env';
@@ -49,14 +50,21 @@ describe('Security, Environment & Input Sanitization Suite', () => {
     expect(blocked.retryAfterSeconds).toBeGreaterThanOrEqual(1);
   });
 
-  it('extracts client IP safely even when headers are missing', () => {
+  it('extracts and validates client IP safely, rejecting spoofed header tokens', () => {
     const reqNoHeaders = new Request('http://localhost/api/assistant');
     expect(getClientIp(reqNoHeaders)).toBe('anonymous');
+
+    const reqSpoofed = new Request('http://localhost/api/assistant', {
+      headers: { 'x-forwarded-for': '<script>spoof</script>' },
+    });
+    expect(getClientIp(reqSpoofed)).toBe('anonymous');
 
     const reqForwarded = new Request('http://localhost/api/assistant', {
       headers: { 'x-forwarded-for': '203.0.113.10, 10.0.0.1' },
     });
     expect(getClientIp(reqForwarded)).toBe('203.0.113.10');
+
+    expect(() => logSafeDiagnostic('test-scope', new Error('secret=123'))).not.toThrow();
   });
 
   it('validates assistant query max length (500) and empty strings strictly', () => {

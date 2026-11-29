@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getCommunityMetrics, logCommunityAction } from '@/lib/community/service';
 import { CommunityPledgeRequestSchema } from '@/lib/validation/schemas';
 import { enforceRouteRateLimit, parseAndValidateBody } from '@/lib/api/routeHelpers';
+import { logSafeDiagnostic } from '@/lib/security/sanitizer';
 
 /**
  * GET /api/community — Returns anonymized community clean-air metrics and pledges.
@@ -30,7 +31,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
     return NextResponse.json(logCommunityAction(body.data.pledgeId));
   } catch (err: unknown) {
-    console.error('[api/community] Action recording failed:', err);
+    logSafeDiagnostic('api/community', err);
     return NextResponse.json({ error: 'Failed to record community action.' }, { status: 500 });
   }
 }

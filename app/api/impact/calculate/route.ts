@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { ImpactCalculateSchema } from '@/lib/validation/schemas';
 import { calculateTripImpact } from '@/lib/impact/calculator';
 import { enforceRouteRateLimit, parseAndValidateBody } from '@/lib/api/routeHelpers';
+import { logSafeDiagnostic } from '@/lib/security/sanitizer';
 
 /**
  * POST /api/impact/calculate — Computes deterministic CO₂, fuel cost, and
@@ -18,7 +19,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     const { distanceKm, baselineMode, currentAQI } = body.data;
     return NextResponse.json(calculateTripImpact(distanceKm, baselineMode, currentAQI));
   } catch (err: unknown) {
-    console.error('[api/impact/calculate] Calculation error:', err);
+    logSafeDiagnostic('api/impact/calculate', err);
     return NextResponse.json({ error: 'Failed to calculate environmental impact' }, { status: 500 });
   }
 }

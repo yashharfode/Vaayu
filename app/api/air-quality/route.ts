@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { AirQualityQuerySchema } from '@/lib/validation/schemas';
-import { AirQualityProviderFactory, ProviderType } from '@/lib/air-quality/providers/providerFactory';
+import { AirQualityProviderFactory } from '@/lib/air-quality/providers/providerFactory';
 import { DEMO_SCENARIOS } from '@/lib/demo/scenarios';
 import { enforceRouteRateLimit } from '@/lib/api/routeHelpers';
+import { logSafeDiagnostic } from '@/lib/security/sanitizer';
 
 /**
  * GET /api/air-quality — Retrieves normalized Indian NAQI snapshot by city,
@@ -50,7 +51,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       }
     }
 
-    const aqiProvider = AirQualityProviderFactory.getProvider(provider as ProviderType);
+    const aqiProvider = AirQualityProviderFactory.getProvider(provider);
     const snapshot =
       lat !== undefined && lon !== undefined
         ? await aqiProvider.getLiveAirQuality(lat, lon)
@@ -61,7 +62,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     });
   } catch (err: unknown) {
     if (typeof err === 'object' && err !== null && 'digest' in err) throw err;
-    console.error('[api/air-quality] Provider failure:', err);
+    logSafeDiagnostic('api/air-quality', err);
     return NextResponse.json(
       { error: 'Unable to retrieve air quality snapshot. Please retry or select Demo Mode.' },
       { status: 500 }

@@ -6,6 +6,8 @@ import {
   getClientIp,
 } from '@/lib/security/sanitizer';
 
+const MAX_JSON_BODY_BYTES = 16_384; // 16 KB upper bound per API request
+
 export type RateLimitCheckOutcome =
   | { allowed: true; remaining: number }
   | { allowed: false; response: NextResponse };
@@ -22,10 +24,7 @@ export function enforceRouteRateLimit(
   const ip = getClientIp(request);
   const check = checkRateLimit(`${keyPrefix}-${ip}`, maxRequests, windowMs);
   if (!check.allowed) {
-    return {
-      allowed: false,
-      response: createRateLimitResponse(check.retryAfterSeconds),
-    };
+    return { allowed: false, response: createRateLimitResponse(check.retryAfterSeconds) };
   }
   return { allowed: true, remaining: check.remaining };
 }
@@ -35,16 +34,41 @@ export type BodyValidationOutcome<T> =
   | { ok: false; response: NextResponse };
 
 /**
- * Safely parses a JSON request body and validates it against the supplied Zod schema.
+ * Safely reads, size-checks, parses, and Zod-validates a JSON request body.
  */
 export async function parseAndValidateBody<TSchema extends z.ZodTypeAny>(
   request: NextRequest,
   schema: TSchema,
   invalidMessage: string = 'Invalid input payload'
 ): Promise<BodyValidationOutcome<z.infer<TSchema>>> {
+  const declaredLen = Number(request.headers.get('content-length') || 0);
+  if (Number.isFinite(declaredLen) && declaredLen > MAX_JSON_BODY_BYTES) {
+    return {
+      ok: false,
+      response: NextResponse.json({ error: 'Request payload too large.' }, { status: 413 }),
+    };
+  }
+
+  let rawText: string;
+  try {
+    rawText = await request.text();
+  } catch {
+    return {
+      ok: false,
+      response: NextResponse.json({ error: 'Unable to read request body.' }, { status: 400 }),
+    };
+  }
+
+  if (Buffer.byteLength(rawText, 'utf8') > MAX_JSON_BODY_BYTES) {
+    return {
+      ok: false,
+      response: NextResponse.json({ error: 'Request payload too large.' }, { status: 413 }),
+    };
+  }
+
   let rawBody: unknown;
   try {
-    rawBody = await request.json();
+    rawBody = JSON.parse(rawText);
   } catch {
     return {
       ok: false,

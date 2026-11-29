@@ -18,10 +18,25 @@ const POLLUTANT_LABELS: Record<PollutantType, string> = {
   o3: 'Surface Ozone',
 };
 
+function getPollutantStatus(
+  isDominant: boolean,
+  isHigh: boolean
+): { label: string; ringColor: string; textClass: string } {
+  if (isDominant) {
+    return { label: 'Dominant', ringColor: '#7e469c', textClass: 'text-[#d8b4fe]' };
+  }
+  if (isHigh) {
+    return { label: 'Elevated', ringColor: '#eab308', textClass: 'text-[#eab308]' };
+  }
+  return { label: 'Normal', ringColor: '#9be564', textClass: 'text-[#9be564]' };
+}
+
+/**
+ * Compact 2-column circular pollutant ring cards with expandable CPCB limits.
+ */
 export function PollutantDetails({ pollutants, dominantPollutant }: PollutantDetailsProps) {
   const [showBenchmarks, setShowBenchmarks] = useState<boolean>(false);
   const list = Object.values(pollutants);
-
   const radius = 20;
   const circumference = 2 * Math.PI * radius;
 
@@ -49,14 +64,13 @@ export function PollutantDetails({ pollutants, dominantPollutant }: PollutantDet
         </button>
       </div>
 
-      {/* 2-Column Compact Ring Cards (Inspired by Reference Room Grid) */}
       <div id="pollutant-benchmarks-grid" className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {list.map((p) => {
           const isDominant = p.code === dominantPollutant;
           const isHigh = p.value > p.indianStandardLimit;
           const ratio = Math.min(1, p.value / Math.max(1, p.indianStandardLimit * 2));
           const strokeDashoffset = circumference * (1 - ratio);
-          const ringColor = isDominant ? '#7e469c' : isHigh ? '#eab308' : '#9be564';
+          const status = getPollutantStatus(isDominant, isHigh);
 
           return (
             <div
@@ -64,22 +78,14 @@ export function PollutantDetails({ pollutants, dominantPollutant }: PollutantDet
               className="rounded-2xl border border-[#262a27] bg-[#171918] px-4 py-3 flex items-center justify-between gap-3"
             >
               <div className="flex items-center gap-3 min-w-0">
-                {/* Compact Circular Ring */}
                 <div className="relative h-12 w-12 flex items-center justify-center shrink-0">
                   <svg className="h-12 w-12 -rotate-90" viewBox="0 0 48 48" aria-hidden="true">
+                    <circle cx="24" cy="24" r={radius} stroke="#262a27" strokeWidth="4" fill="transparent" />
                     <circle
                       cx="24"
                       cy="24"
                       r={radius}
-                      stroke="#262a27"
-                      strokeWidth="4"
-                      fill="transparent"
-                    />
-                    <circle
-                      cx="24"
-                      cy="24"
-                      r={radius}
-                      stroke={ringColor}
+                      stroke={status.ringColor}
                       strokeWidth="4"
                       strokeDasharray={circumference}
                       strokeDashoffset={strokeDashoffset}
@@ -103,13 +109,7 @@ export function PollutantDetails({ pollutants, dominantPollutant }: PollutantDet
               </div>
 
               <div className="text-right shrink-0">
-                <span
-                  className={`text-xs font-medium block ${
-                    isDominant ? 'text-[#d8b4fe]' : isHigh ? 'text-[#eab308]' : 'text-[#9be564]'
-                  }`}
-                >
-                  {isDominant ? 'Dominant' : isHigh ? 'Elevated' : 'Normal'}
-                </span>
+                <span className={`text-xs font-medium block ${status.textClass}`}>{status.label}</span>
                 <span className="text-[10px] text-[#8f9691] font-mono">
                   {showBenchmarks ? `CPCB ${p.indianStandardLimit}` : p.unit}
                 </span>

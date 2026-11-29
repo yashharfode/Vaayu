@@ -29,7 +29,9 @@ export function IndoorAirSection({ outdoorAQI, profile }: IndoorAirSectionProps)
 
   const assessment = useMemo(() => assessIndoorAir(outdoorAQI, profile), [outdoorAQI, profile]);
   const currentRoom =
-    assessment.roomGuidelines.find((r) => r.room === selectedRoom) ?? assessment.roomGuidelines[0]!;
+    assessment.roomGuidelines.find((r) => r.room === selectedRoom) ??
+    assessment.roomGuidelines[0];
+  if (!currentRoom) return null;
 
   return (
     <section aria-labelledby="indoor-heading" className="space-y-5">

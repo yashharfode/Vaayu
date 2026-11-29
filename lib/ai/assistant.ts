@@ -1,9 +1,9 @@
 import { AssistantStructuredResponse } from '@/types/assistant';
 import { ModeComparison } from '@/types/impact';
-import { TransportMode } from '@/types/userProfile';
 import { calculateTripImpact } from '../impact/calculator';
 import {
   detectPromptInjection,
+  logSafeDiagnostic,
   sanitizeUserInput,
   stripUnsafeMarkup,
 } from '../security/sanitizer';
@@ -123,7 +123,7 @@ async function queryOpenAiGrounded(
       officialGuidanceDisclaimer: stripUnsafeMarkup(safe.officialGuidanceDisclaimer),
     };
   } catch (err: unknown) {
-    console.warn('[ai/assistant] Falling back to deterministic engine:', err);
+    logSafeDiagnostic('ai/assistant', err);
     return null;
   }
 }
@@ -145,7 +145,7 @@ export async function processAssistantQuery(
 
   const tripImpact = calculateTripImpact(
     context.userProfile.commuteDistanceKm,
-    context.userProfile.primaryTransportMode as TransportMode,
+    context.userProfile.primaryTransportMode,
     context.aqi
   );
   const baselineSavings = tripImpact.recommendedOption;

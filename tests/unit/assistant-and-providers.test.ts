@@ -11,7 +11,7 @@ describe('Assistant Decision Layer & OpenAQ Provider Coverage', () => {
     dominantPollutant: 'pm25',
     userProfile: {
       occupation: 'office_worker',
-      primaryTransportMode: 'petrol_car',
+      primaryTransportMode: 'petrol_car' as const,
       commuteDistanceKm: 12,
       hasChildren: true,
       hasElderly: true,

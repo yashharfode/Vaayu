@@ -83,7 +83,19 @@ export function calculateTripImpact(
   const sortedByCost = [...comparisons].sort((a, b) => a.monetaryCostINR - b.monetaryCostINR);
   const sortedByTime = [...comparisons].sort((a, b) => a.travelTimeMinutes - b.travelTimeMinutes);
 
-  const fallbackFirst = comparisons[0]!;
+  const fallbackFirst: ModeComparison = {
+    mode: baselineMode,
+    modeName: baselineFactor.name,
+    isBaseline: true,
+    co2EmittedKg: Number(baselineCo2Kg.toFixed(2)),
+    co2AvoidedKg: 0,
+    monetaryCostINR: Math.round(baselineCost),
+    monetarySavingsINR: 0,
+    travelTimeMinutes: baselineTimeMins,
+    travelTimeDeltaMinutes: 0,
+    healthExposureScore: 'Moderate Exposure',
+    tags: [],
+  };
   const bestEmissions = sortedByEmissions[0] ?? fallbackFirst;
   const bestCost = sortedByCost[0] ?? fallbackFirst;
   const bestTime = sortedByTime[0] ?? fallbackFirst;

@@ -32,7 +32,7 @@ describe('Integration Test Suite — End-to-End Decision Flow & API Routes', () 
       dominantPollutant: naqi.dominantPollutant,
       userProfile: {
         occupation: 'student',
-        primaryTransportMode: 'petrol_car',
+        primaryTransportMode: 'petrol_car' as const,
         commuteDistanceKm: 10,
         hasChildren: false,
         hasElderly: false,
@@ -87,6 +87,14 @@ describe('Integration Test Suite — End-to-End Decision Flow & API Routes', () 
     });
     const oversizedRes = await assistantPost(oversizedReq);
     expect(oversizedRes.status).toBe(400);
+
+    const hugePayloadReq = new NextRequest('http://localhost/api/assistant', {
+      method: 'POST',
+      headers: { 'x-forwarded-for': '198.51.100.3', 'content-type': 'application/json' },
+      body: JSON.stringify({ userMessage: 'x'.repeat(20_000) }),
+    });
+    const hugeRes = await assistantPost(hugePayloadReq);
+    expect(hugeRes.status).toBe(413);
   });
 
   it('handles prompt injection safely and enforces 429 rate-limit with Retry-After on /api/assistant', async () => {

@@ -18,7 +18,10 @@ export class DemoAirQualityProvider implements AirQualityProvider {
 
   public async getCityAirQuality(cityName: string): Promise<AirQualitySnapshot> {
     const key = cityName.toLowerCase().trim();
-    const cityData = INDIAN_STATIONS_DATASET[key] ?? INDIAN_STATIONS_DATASET['delhi']!;
+    const cityData = INDIAN_STATIONS_DATASET[key] ?? INDIAN_STATIONS_DATASET['delhi'];
+    if (!cityData) {
+      throw new Error('Default reference station dataset unavailable');
+    }
 
     const composite = calculateCompositeNAQI(cityData.pollutantConcentrations);
     const catDetails = getCategoryFromAQI(composite.aqi);

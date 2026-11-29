@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { LocationSearchQuerySchema } from '@/lib/validation/schemas';
 import { DemoAirQualityProvider } from '@/lib/air-quality/providers/demoProvider';
 import { enforceRouteRateLimit } from '@/lib/api/routeHelpers';
+import { logSafeDiagnostic } from '@/lib/security/sanitizer';
 
 /**
  * GET /api/location/search — Searches Indian CAAQMS monitoring cities and stations.
@@ -28,7 +29,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ results });
   } catch (err: unknown) {
     if (typeof err === 'object' && err !== null && 'digest' in err) throw err;
-    console.error('[api/location/search] Search error:', err);
+    logSafeDiagnostic('api/location/search', err);
     return NextResponse.json({ error: 'Error searching locations' }, { status: 500 });
   }
 }

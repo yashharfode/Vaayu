@@ -12,6 +12,12 @@ export interface TimelineBuildContext {
   recommendedTrip: ModeComparison;
 }
 
+function resolveMorningCommuteChoice(isSevere: boolean, isSoloCar: boolean): string {
+  if (isSevere) return 'Delhi Metro with N95 mask / Work from home';
+  if (isSoloCar) return 'Public Metro / Carpool';
+  return 'Standard clean transit';
+}
+
 /**
  * Generates the 24-hour diurnal clean-air schedule adapted to winter smog
  * temperature inversion cycles, transit options, and bedroom filtration.
@@ -19,12 +25,7 @@ export interface TimelineBuildContext {
 export function buildDailyTimeline(ctx: TimelineBuildContext): DayPlanSlot[] {
   const { aqi, category, isPoorOrWorse, isSevere, isSoloCar, profile, recommendedTrip } = ctx;
 
-  const morningCommuteChoice = isSevere
-    ? 'Delhi Metro with N95 mask / Work from home'
-    : isSoloCar
-    ? 'Public Metro / Carpool'
-    : 'Standard clean transit';
-
+  const morningCommuteChoice = resolveMorningCommuteChoice(isSevere, isSoloCar);
   const nightIndoorChoice = profile.hasAirPurifier
     ? 'Run HEPA purifier on quiet night mode in closed bedroom'
     : 'Keep doors closed, wet mop floor';
