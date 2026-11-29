@@ -141,7 +141,7 @@ export function AQIHero({
                 {hasAirPurifier ? 'HEPA Filtered Indoors' : 'Natural Infiltration'}
               </span>
             </div>
-            <span className="text-[10px] font-mono text-[#8f9691] uppercase">µg/m³</span>
+            <span className="text-[10px] font-mono text-[#8f9691]">µg/m³</span>
           </div>
 
           <div className="grid grid-cols-2 gap-2">

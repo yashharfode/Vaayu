@@ -50,7 +50,7 @@ export function PollutantDetails({ pollutants, dominantPollutant }: PollutantDet
       </div>
 
       {/* 2-Column Compact Ring Cards (Inspired by Reference Room Grid) */}
-      <div id="pollutant-benchmarks-grid" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+      <div id="pollutant-benchmarks-grid" className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {list.map((p) => {
           const isDominant = p.code === dominantPollutant;
           const isHigh = p.value > p.indianStandardLimit;

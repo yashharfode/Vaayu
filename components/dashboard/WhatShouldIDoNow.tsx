@@ -103,7 +103,7 @@ export function WhatShouldIDoNow({ actions, aqi, profile, onNavigateTab }: WhatS
                   <h3 className="text-sm font-semibold text-white leading-snug">
                     {action.title}
                   </h3>
-                  <p className="text-xs text-[#a4aba6] mt-1 leading-relaxed line-clamp-2">
+                  <p className="text-xs text-[#a4aba6] mt-1 leading-relaxed">
                     {action.recommendedAction}
                   </p>
                 </div>
