@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { AirQualitySnapshot } from '@/types/airQuality';
 import { UserProfile } from '@/types/userProfile';
 import { DEMO_SCENARIOS } from '@/lib/demo/scenarios';
+import { fetchJson } from '@/lib/api/client';
 
 export interface UseAirQualityReturn {
   snapshot: AirQualitySnapshot | null;
@@ -27,12 +28,12 @@ export function useAirQuality(
   const [apiError, setApiError] = useState<string | null>(null);
   const [refreshTick, setRefreshTick] = useState<number>(0);
 
-  const retry = useCallback(() => {
+  const retry = useCallback((): void => {
     setApiError(null);
     setRefreshTick((t) => t + 1);
   }, []);
 
-  const clearError = useCallback(() => {
+  const clearError = useCallback((): void => {
     setApiError(null);
   }, []);
 
@@ -40,27 +41,24 @@ export function useAirQuality(
     let isMounted = true;
     const controller = new AbortController();
 
-    const fetchData = async () => {
+    const fetchData = async (): Promise<void> => {
       try {
         const queryUrl = activeScenarioId
           ? `/api/air-quality?scenarioId=${encodeURIComponent(activeScenarioId)}`
           : `/api/air-quality?city=${encodeURIComponent(city)}`;
 
-        const res = await fetch(queryUrl, { signal: controller.signal });
-        if (!res.ok) {
-          const errBody = (await res.json().catch(() => ({}))) as { error?: string };
-          throw new Error(errBody.error || 'Failed to retrieve air quality data');
-        }
+        const data = await fetchJson<AirQualitySnapshot>(queryUrl, {
+          signal: controller.signal,
+        });
 
-        const data = (await res.json()) as AirQualitySnapshot;
-        if (isMounted) {
-          setApiError(null);
-          setSnapshot(data);
-          if (activeScenarioId && onApplyProfileOverride) {
-            const sc = DEMO_SCENARIOS.find((s) => s.id === activeScenarioId);
-            if (sc?.profileOverride) {
-              onApplyProfileOverride(sc.profileOverride);
-            }
+        if (!isMounted) return;
+        setApiError(null);
+        setSnapshot(data);
+
+        if (activeScenarioId && onApplyProfileOverride) {
+          const sc = DEMO_SCENARIOS.find((s) => s.id === activeScenarioId);
+          if (sc?.profileOverride) {
+            onApplyProfileOverride(sc.profileOverride);
           }
         }
       } catch (err: unknown) {

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { PollutantMeasurement, PollutantType } from '@/types/airQuality';
 import { ChevronDown, ChevronUp, HelpCircle } from 'lucide-react';
 

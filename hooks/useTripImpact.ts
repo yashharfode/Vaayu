@@ -19,6 +19,20 @@ export interface UseTripImpactReturn {
   baselineComparison: ModeComparison;
 }
 
+const PRIORITY_COMPARATORS: Record<
+  TripPriorityFilter,
+  (a: ModeComparison, b: ModeComparison) => number
+> = {
+  lowest_emissions: (a, b) => a.co2EmittedKg - b.co2EmittedKg,
+  lowest_cost: (a, b) => a.monetaryCostINR - b.monetaryCostINR,
+  fastest: (a, b) => a.travelTimeMinutes - b.travelTimeMinutes,
+  balanced: (a, b) => {
+    const scoreA = a.co2EmittedKg * 20 + a.travelTimeMinutes * 0.4 + a.monetaryCostINR * 0.2;
+    const scoreB = b.co2EmittedKg * 20 + b.travelTimeMinutes * 0.4 + b.monetaryCostINR * 0.2;
+    return scoreA - scoreB;
+  },
+};
+
 /**
  * Custom hook encapsulating memoized deterministic trip impact calculation
  * and priority-based mode sorting to prevent unnecessary re-renders during slider drags.
@@ -32,15 +46,15 @@ export function useTripImpact(
   const [baselineMode, setBaselineModeState] = useState<TransportMode>(initialMode);
   const [priorityFilter, setPriorityFilterState] = useState<TripPriorityFilter>('balanced');
 
-  const setDistanceKm = useCallback((km: number) => {
+  const setDistanceKm = useCallback((km: number): void => {
     setDistanceKmState(km);
   }, []);
 
-  const setBaselineMode = useCallback((mode: TransportMode) => {
+  const setBaselineMode = useCallback((mode: TransportMode): void => {
     setBaselineModeState(mode);
   }, []);
 
-  const setPriorityFilter = useCallback((filter: TripPriorityFilter) => {
+  const setPriorityFilter = useCallback((filter: TripPriorityFilter): void => {
     setPriorityFilterState(filter);
   }, []);
 
@@ -57,23 +71,10 @@ export function useTripImpact(
     [impactResult]
   );
 
-  const sortedComparisons = useMemo(() => {
-    const list = [...impactResult.comparisons];
-    if (priorityFilter === 'lowest_emissions') {
-      return list.sort((a, b) => a.co2EmittedKg - b.co2EmittedKg);
-    }
-    if (priorityFilter === 'lowest_cost') {
-      return list.sort((a, b) => a.monetaryCostINR - b.monetaryCostINR);
-    }
-    if (priorityFilter === 'fastest') {
-      return list.sort((a, b) => a.travelTimeMinutes - b.travelTimeMinutes);
-    }
-    return list.sort((a, b) => {
-      const scoreA = a.co2EmittedKg * 20 + a.travelTimeMinutes * 0.4 + a.monetaryCostINR * 0.2;
-      const scoreB = b.co2EmittedKg * 20 + b.travelTimeMinutes * 0.4 + b.monetaryCostINR * 0.2;
-      return scoreA - scoreB;
-    });
-  }, [impactResult, priorityFilter]);
+  const sortedComparisons = useMemo(
+    () => [...impactResult.comparisons].sort(PRIORITY_COMPARATORS[priorityFilter]),
+    [impactResult, priorityFilter]
+  );
 
   return {
     distanceKm,

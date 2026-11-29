@@ -1,9 +1,10 @@
 'use client';
 
 import React, { useState } from 'react';
-import { CleanAirAction } from '@/types/recommendation';
+import { CleanAirAction, RecommendationCategory } from '@/types/recommendation';
 import { UserProfile } from '@/types/userProfile';
 import { NavTabId } from '@/types/navigation';
+import { ACTION_PRIORITY_BADGE_STYLES } from '@/lib/utils/formatters';
 import {
   Train,
   Home,
@@ -21,51 +22,33 @@ interface WhatShouldIDoNowProps {
   onNavigateTab: (tab: NavTabId) => void;
 }
 
-export function WhatShouldIDoNow({ actions, aqi, profile, onNavigateTab }: WhatShouldIDoNowProps) {
+const CATEGORY_CONFIG: Record<
+  RecommendationCategory,
+  {
+    Icon: React.ComponentType<{ className?: string }>;
+    iconClass: string;
+    targetTab: NavTabId;
+  }
+> = {
+  commute: { Icon: Train, iconClass: 'text-[#9be564]', targetTab: 'trips' },
+  outdoor_activity: { Icon: Home, iconClass: 'text-[#9be564]', targetTab: 'plan' },
+  indoor_environment: { Icon: Wind, iconClass: 'text-[#eab308]', targetTab: 'indoor' },
+  personal_protection: { Icon: ShieldCheck, iconClass: 'text-[#9be564]', targetTab: 'plan' },
+  children_and_elderly: { Icon: ShieldCheck, iconClass: 'text-[#9be564]', targetTab: 'plan' },
+  community_action: { Icon: ShieldCheck, iconClass: 'text-[#9be564]', targetTab: 'community' },
+};
+
+/**
+ * Primary top-3 scannable clean-air action cards with expandable scientific rationale.
+ */
+export function WhatShouldIDoNow({
+  actions,
+  aqi,
+  profile,
+  onNavigateTab,
+}: WhatShouldIDoNowProps) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const topActions = actions.slice(0, 3);
-
-  const getActionIcon = (category: string) => {
-    switch (category) {
-      case 'commute':
-        return <Train className="h-4 w-4 text-[#9be564]" aria-hidden="true" />;
-      case 'outdoor_activity':
-        return <Home className="h-4 w-4 text-[#9be564]" aria-hidden="true" />;
-      case 'indoor_environment':
-        return <Wind className="h-4 w-4 text-[#eab308]" aria-hidden="true" />;
-      default:
-        return <ShieldCheck className="h-4 w-4 text-[#9be564]" aria-hidden="true" />;
-    }
-  };
-
-  const getPriorityBadge = (priority: string) => {
-    switch (priority) {
-      case 'critical':
-        return (
-          <span className="text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-[#7e469c]/30 text-[#e9d5ff] border border-[#7e469c]/50">
-            Critical
-          </span>
-        );
-      case 'high':
-        return (
-          <span className="text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-[#eab308]/20 text-[#fde047] border border-[#eab308]/40">
-            High
-          </span>
-        );
-      default:
-        return (
-          <span className="text-[10px] font-medium px-2.5 py-0.5 rounded-full bg-[#232724] text-[#d4dad6]">
-            Recommended
-          </span>
-        );
-    }
-  };
-
-  const getTargetTab = (category: string): NavTabId => {
-    if (category === 'commute') return 'trips';
-    if (category === 'indoor_environment') return 'indoor';
-    return 'plan';
-  };
 
   return (
     <section aria-labelledby="what-to-do-heading" className="space-y-3">
@@ -82,6 +65,8 @@ export function WhatShouldIDoNow({ actions, aqi, profile, onNavigateTab }: WhatS
         {topActions.map((action, index) => {
           const isExpanded = expandedId === action.id;
           const panelId = `action-why-${action.id}`;
+          const { Icon, iconClass, targetTab } = CATEGORY_CONFIG[action.category];
+          const priorityStyle = ACTION_PRIORITY_BADGE_STYLES[action.priority];
 
           return (
             <div
@@ -93,19 +78,17 @@ export function WhatShouldIDoNow({ actions, aqi, profile, onNavigateTab }: WhatS
                   <div className="flex items-center gap-2">
                     <span className="text-[11px] font-mono text-[#636a65]">0{index + 1}</span>
                     <div className="h-7 w-7 rounded-full bg-[#232724] flex items-center justify-center">
-                      {getActionIcon(action.category)}
+                      <Icon className={`h-4 w-4 ${iconClass}`} aria-hidden="true" />
                     </div>
                   </div>
-                  {getPriorityBadge(action.priority)}
+                  <span className={`text-[10px] font-semibold px-2.5 py-0.5 rounded-full ${priorityStyle.className}`}>
+                    {priorityStyle.label}
+                  </span>
                 </div>
 
                 <div>
-                  <h3 className="text-sm font-semibold text-white leading-snug">
-                    {action.title}
-                  </h3>
-                  <p className="text-xs text-[#a4aba6] mt-1 leading-relaxed">
-                    {action.recommendedAction}
-                  </p>
+                  <h3 className="text-sm font-semibold text-white leading-snug">{action.title}</h3>
+                  <p className="text-xs text-[#a4aba6] mt-1 leading-relaxed">{action.recommendedAction}</p>
                 </div>
 
                 {action.estimatedImpact && (
@@ -143,7 +126,7 @@ export function WhatShouldIDoNow({ actions, aqi, profile, onNavigateTab }: WhatS
               <div className="pt-2.5 border-t border-[#262a27] flex items-center justify-between text-xs">
                 <button
                   type="button"
-                  onClick={() => onNavigateTab(getTargetTab(action.category))}
+                  onClick={() => onNavigateTab(targetTab)}
                   className="inline-flex items-center gap-1 text-white hover:text-[#9be564] font-medium transition-colors cursor-pointer"
                 >
                   <span>Open</span>

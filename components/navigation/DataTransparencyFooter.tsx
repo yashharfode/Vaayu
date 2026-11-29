@@ -1,6 +1,5 @@
 'use client';
 
-import React from 'react';
 import { AirQualitySnapshot } from '@/types/airQuality';
 import { ExternalLink } from 'lucide-react';
 

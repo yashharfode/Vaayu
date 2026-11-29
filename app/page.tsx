@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback } from 'react';
 import dynamic from 'next/dynamic';
 import { DEFAULT_USER_PROFILE, UserProfile } from '@/types/userProfile';
 import { NavTabId } from '@/types/navigation';
@@ -8,17 +8,7 @@ import { CleanAirPlan } from '@/types/recommendation';
 import { Sidebar } from '@/components/navigation/Sidebar';
 import { Navbar } from '@/components/navigation/Navbar';
 import { MobileNav } from '@/components/navigation/MobileNav';
-import { AQIHero } from '@/components/aqi/AQIHero';
-import { HouseholdContextBar } from '@/components/dashboard/HouseholdContextBar';
-import { DiurnalChartCard } from '@/components/dashboard/DiurnalChartCard';
-import { WhatShouldIDoNow } from '@/components/dashboard/WhatShouldIDoNow';
-import { TripImpactComparator } from '@/components/impact/TripImpactComparator';
-import { DayPlannerTimeline } from '@/components/planner/DayPlannerTimeline';
-import { IndoorAirSection } from '@/components/indoor/IndoorAirSection';
-import { PollutantDetails } from '@/components/aqi/PollutantDetails';
-import { CommunitySection } from '@/components/community/CommunitySection';
-import { AssistantChat } from '@/components/assistant/AssistantChat';
-import { DataTransparencyFooter } from '@/components/navigation/DataTransparencyFooter';
+import { DashboardMainContent } from '@/components/dashboard/DashboardMainContent';
 import { DEMO_SCENARIOS } from '@/lib/demo/scenarios';
 import { generateDeterministicCleanAirPlan } from '@/lib/recommendations/engine';
 import { calculateTripImpact } from '@/lib/impact/calculator';
@@ -36,6 +26,10 @@ const DemoScenarioModal = dynamic(
   { ssr: false, loading: () => null }
 );
 
+/**
+ * Root VAAYU application page coordinating location telemetry, household profile
+ * state, active dashboard tabs, and lazy-loaded configuration modals.
+ */
 export default function HomePage() {
   const [city, setCity] = useState<string>('Delhi');
   const [activeScenarioId, setActiveScenarioId] = useState<string | undefined>(undefined);
@@ -44,7 +38,7 @@ export default function HomePage() {
   const [isProfileOpen, setIsProfileOpen] = useState<boolean>(false);
   const [isDemoModalOpen, setIsDemoModalOpen] = useState<boolean>(false);
 
-  const handleApplyProfileOverride = useCallback((override: Partial<UserProfile>) => {
+  const handleApplyProfileOverride = useCallback((override: Partial<UserProfile>): void => {
     setProfile((prev) => ({ ...prev, ...override }));
   }, []);
 
@@ -54,12 +48,12 @@ export default function HomePage() {
     handleApplyProfileOverride
   );
 
-  const cleanAirPlan: CleanAirPlan | null = useMemo(() => {
-    if (!snapshot) return null;
-    return generateDeterministicCleanAirPlan(snapshot, profile);
-  }, [snapshot, profile]);
+  const cleanAirPlan: CleanAirPlan | null = useMemo(
+    () => (snapshot ? generateDeterministicCleanAirPlan(snapshot, profile) : null),
+    [snapshot, profile]
+  );
 
-  const commuteSummary = useMemo(() => {
+  const commuteSummary = useMemo((): { co2: number; inr: number } => {
     if (!snapshot) return { co2: 1.6, inr: 91 };
     const res = calculateTripImpact(
       profile.commuteDistanceKm,
@@ -82,7 +76,6 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen bg-[#0e100f] text-[#f3f5f4] flex font-sans vaayu-bg pb-20 md:pb-0">
-      {/* Desktop Left Sidebar */}
       <Sidebar
         activeTab={activeTab}
         onSelectTab={setActiveTab}
@@ -92,7 +85,6 @@ export default function HomePage() {
         onOpenProfile={() => setIsProfileOpen(true)}
       />
 
-      {/* Right Main Column */}
       <div className="flex-1 min-w-0 flex flex-col">
         <Navbar
           currentCity={city}
@@ -109,7 +101,6 @@ export default function HomePage() {
         />
 
         <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
-          {/* Discreet Active Demo Mode Bar */}
           {activeScenarioId && (
             <div
               role="status"
@@ -129,7 +120,6 @@ export default function HomePage() {
             </div>
           )}
 
-          {/* API Error / Resilience State */}
           {apiError && (
             <div
               role="alert"
@@ -167,7 +157,6 @@ export default function HomePage() {
             </div>
           )}
 
-          {/* Loading Skeleton */}
           {isLoading && !snapshot && (
             <div
               role="status"
@@ -183,87 +172,16 @@ export default function HomePage() {
           )}
 
           {snapshot && cleanAirPlan && (
-            <>
-              {activeTab === 'home' && (
-                <div className="space-y-6">
-                  <AQIHero
-                    snapshot={snapshot}
-                    onViewPlan={() => setActiveTab('plan')}
-                    onViewTrips={() => setActiveTab('trips')}
-                    hasAirPurifier={profile.hasAirPurifier}
-                    co2AvoidedKg={commuteSummary.co2}
-                    savingsINR={commuteSummary.inr}
-                  />
-
-                  <HouseholdContextBar
-                    profile={profile}
-                    onUpdateProfile={setProfile}
-                    onOpenFullProfile={() => setIsProfileOpen(true)}
-                  />
-
-                  <DiurnalChartCard
-                    outdoorPm25={snapshot.pollutants.pm25?.value ?? 180}
-                    hasAirPurifier={profile.hasAirPurifier}
-                  />
-
-                  <WhatShouldIDoNow
-                    actions={cleanAirPlan.actions}
-                    aqi={snapshot.aqi}
-                    profile={profile}
-                    onNavigateTab={setActiveTab}
-                  />
-
-                  <PollutantDetails
-                    pollutants={snapshot.pollutants}
-                    dominantPollutant={snapshot.dominantPollutant}
-                  />
-
-                  <DataTransparencyFooter snapshot={snapshot} />
-                </div>
-              )}
-
-              {activeTab === 'plan' && (
-                <div className="space-y-6">
-                  <DayPlannerTimeline
-                    timeline={cleanAirPlan.timeline}
-                    severeModeActive={cleanAirPlan.severeModeActive}
-                  />
-                  <DataTransparencyFooter snapshot={snapshot} />
-                </div>
-              )}
-
-              {activeTab === 'trips' && (
-                <div className="space-y-6">
-                  <TripImpactComparator
-                    initialDistanceKm={profile.commuteDistanceKm}
-                    initialMode={profile.primaryTransportMode}
-                    currentAQI={snapshot.aqi}
-                  />
-                  <DataTransparencyFooter snapshot={snapshot} />
-                </div>
-              )}
-
-              {activeTab === 'assistant' && (
-                <div className="space-y-6">
-                  <AssistantChat snapshot={snapshot} profile={profile} />
-                  <DataTransparencyFooter snapshot={snapshot} />
-                </div>
-              )}
-
-              {activeTab === 'indoor' && (
-                <div className="space-y-6">
-                  <IndoorAirSection outdoorAQI={snapshot.aqi} profile={profile} />
-                  <DataTransparencyFooter snapshot={snapshot} />
-                </div>
-              )}
-
-              {activeTab === 'community' && (
-                <div className="space-y-6">
-                  <CommunitySection />
-                  <DataTransparencyFooter snapshot={snapshot} />
-                </div>
-              )}
-            </>
+            <DashboardMainContent
+              activeTab={activeTab}
+              onSelectTab={setActiveTab}
+              snapshot={snapshot}
+              cleanAirPlan={cleanAirPlan}
+              profile={profile}
+              onUpdateProfile={setProfile}
+              onOpenProfile={() => setIsProfileOpen(true)}
+              commuteSummary={commuteSummary}
+            />
           )}
         </main>
       </div>

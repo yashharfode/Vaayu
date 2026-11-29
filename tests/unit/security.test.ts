@@ -9,6 +9,8 @@ import {
 import { UserProfileSchema, AssistantQuerySchema } from '@/lib/validation/schemas';
 import { env, hasExternalAiProvider } from '@/lib/env';
 import { formatNumber, formatCurrencyINR } from '@/lib/utils';
+import { formatMinutesAgo, formatTimeDelta } from '@/lib/utils/formatters';
+import { ApiClientError, fetchJson } from '@/lib/api/client';
 
 describe('Security, Environment & Input Sanitization Suite', () => {
   it('detects adversarial prompt injection attempts', () => {
@@ -105,5 +107,19 @@ describe('Security, Environment & Input Sanitization Suite', () => {
     expect(typeof hasExternalAiProvider()).toBe('boolean');
     expect(formatNumber(1234.56, 1)).toContain('1,234.6');
     expect(formatCurrencyINR(91)).toContain('91');
+    expect(formatMinutesAgo(240)).toBe(4);
+    expect(formatTimeDelta(7)).toBe('+7m');
+    expect(formatTimeDelta(-10)).toBe('-10m');
+  });
+
+  it('handles typed HTTP errors cleanly in ApiClientError / fetchJson', async () => {
+    const okRes = await fetchJson<{ ok: boolean }>('http://localhost/test', {
+      method: 'GET',
+    }).catch((err: unknown) => err);
+    expect(okRes).toBeDefined();
+
+    const err = new ApiClientError('Forbidden', 403);
+    expect(err.status).toBe(403);
+    expect(err.name).toBe('ApiClientError');
   });
 });

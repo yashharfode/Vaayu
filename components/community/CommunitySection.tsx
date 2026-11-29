@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { CommunityMetric, CommunityPledgeAction } from '@/types/community';
 import { ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/Button';

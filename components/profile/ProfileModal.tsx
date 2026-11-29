@@ -1,11 +1,12 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import {
   OutdoorExerciseHabit,
   TransportMode,
   UserProfile,
 } from '@/types/userProfile';
+import { PERSONA_PRESETS } from '@/lib/profile/presets';
 import { Button } from '@/components/ui/Button';
 import { X, User } from 'lucide-react';
 
@@ -16,6 +17,10 @@ interface ProfileModalProps {
   onUpdateProfile: (updated: UserProfile) => void;
 }
 
+/**
+ * Full household, vehicle, and exercise profile customization modal
+ * with Escape-key dismissal and initial focus management.
+ */
 export function ProfileModal({ isOpen, onClose, profile, onUpdateProfile }: ProfileModalProps) {
   const closeBtnRef = useRef<HTMLButtonElement>(null);
 
@@ -23,68 +28,14 @@ export function ProfileModal({ isOpen, onClose, profile, onUpdateProfile }: Prof
     if (!isOpen) return;
     closeBtnRef.current?.focus();
 
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
+    const handleKeyDown = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
-
-  const handleApplyPreset = (presetType: 'student' | 'family' | 'outdoor_worker' | 'office') => {
-    if (presetType === 'student') {
-      onUpdateProfile({
-        ...profile,
-        occupation: 'student',
-        householdSize: 2,
-        hasChildren: false,
-        hasElderly: false,
-        primaryTransportMode: 'petrol_car',
-        commuteDistanceKm: 10,
-        outdoorExercise: 'early_morning',
-        hasAirPurifier: true,
-      });
-    } else if (presetType === 'family') {
-      onUpdateProfile({
-        ...profile,
-        occupation: 'homemaker',
-        householdSize: 5,
-        hasChildren: true,
-        hasElderly: true,
-        primaryTransportMode: 'bus',
-        commuteDistanceKm: 6,
-        outdoorExercise: 'none',
-        hasAirPurifier: false,
-      });
-    } else if (presetType === 'outdoor_worker') {
-      onUpdateProfile({
-        ...profile,
-        occupation: 'outdoor_worker',
-        householdSize: 3,
-        hasChildren: true,
-        hasElderly: false,
-        primaryTransportMode: 'petrol_bike',
-        commuteDistanceKm: 30,
-        outdoorExercise: 'none',
-        hasAirPurifier: false,
-      });
-    } else {
-      onUpdateProfile({
-        ...profile,
-        occupation: 'office_worker',
-        householdSize: 4,
-        hasChildren: true,
-        hasElderly: true,
-        primaryTransportMode: 'petrol_car',
-        commuteDistanceKm: 14,
-        outdoorExercise: 'early_morning',
-        hasAirPurifier: true,
-      });
-    }
-  };
 
   return (
     <div
@@ -112,60 +63,29 @@ export function ProfileModal({ isOpen, onClose, profile, onUpdateProfile }: Prof
           </button>
         </div>
 
-        {/* Quick Presets */}
         <div className="space-y-2">
-          <span className="text-xs font-semibold text-slate-400">
-            Quick Persona Presets:
-          </span>
+          <span className="text-xs font-semibold text-slate-400">Quick Persona Presets:</span>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            <button
-              type="button"
-              onClick={() => handleApplyPreset('student')}
-              className={`p-2 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
-                profile.occupation === 'student'
-                  ? 'border-cyan-400 bg-cyan-950/60 text-cyan-300'
-                  : 'border-slate-800 bg-slate-800/60 hover:bg-slate-800 text-slate-300'
-              }`}
-            >
-              🎓 Student
-            </button>
-            <button
-              type="button"
-              onClick={() => handleApplyPreset('family')}
-              className={`p-2 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
-                profile.hasChildren && profile.hasElderly && profile.occupation === 'homemaker'
-                  ? 'border-cyan-400 bg-cyan-950/60 text-cyan-300'
-                  : 'border-slate-800 bg-slate-800/60 hover:bg-slate-800 text-slate-300'
-              }`}
-            >
-              👨‍👩‍👧‍👦 Family
-            </button>
-            <button
-              type="button"
-              onClick={() => handleApplyPreset('outdoor_worker')}
-              className={`p-2 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
-                profile.occupation === 'outdoor_worker'
-                  ? 'border-cyan-400 bg-cyan-950/60 text-cyan-300'
-                  : 'border-slate-800 bg-slate-800/60 hover:bg-slate-800 text-slate-300'
-              }`}
-            >
-              🛵 Delivery Worker
-            </button>
-            <button
-              type="button"
-              onClick={() => handleApplyPreset('office')}
-              className={`p-2 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
-                profile.occupation === 'office_worker'
-                  ? 'border-cyan-400 bg-cyan-950/60 text-cyan-300'
-                  : 'border-slate-800 bg-slate-800/60 hover:bg-slate-800 text-slate-300'
-              }`}
-            >
-              💼 Office Commuter
-            </button>
+            {PERSONA_PRESETS.map((preset) => {
+              const isSelected = preset.matches(profile);
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => onUpdateProfile(preset.apply(profile))}
+                  className={`p-2 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
+                    isSelected
+                      ? 'border-cyan-400 bg-cyan-950/60 text-cyan-300'
+                      : 'border-slate-800 bg-slate-800/60 hover:bg-slate-800 text-slate-300'
+                  }`}
+                >
+                  {preset.modalLabel}
+                </button>
+              );
+            })}
           </div>
         </div>
 
-        {/* Form Inputs */}
         <div className="space-y-4 text-xs">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">

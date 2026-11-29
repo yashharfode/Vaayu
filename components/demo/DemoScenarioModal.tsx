@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { DEMO_SCENARIOS } from '@/lib/demo/scenarios';
 import { Button } from '@/components/ui/Button';
 import { X, CheckCircle2, Cpu } from 'lucide-react';

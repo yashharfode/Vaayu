@@ -1,24 +1,21 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { LocationSearchQuerySchema } from '@/lib/validation/schemas';
 import { DemoAirQualityProvider } from '@/lib/air-quality/providers/demoProvider';
-import {
-  checkRateLimit,
-  createRateLimitResponse,
-  getClientIp,
-} from '@/lib/security/sanitizer';
+import { enforceRouteRateLimit } from '@/lib/api/routeHelpers';
 
-export async function GET(request: NextRequest) {
+/**
+ * GET /api/location/search — Searches Indian CAAQMS monitoring cities and stations.
+ */
+export async function GET(request: NextRequest): Promise<NextResponse> {
   try {
-    const ip = getClientIp(request);
-    const rateCheck = checkRateLimit(`location-${ip}`, 60, 60_000);
-    if (!rateCheck.allowed) {
-      return createRateLimitResponse(rateCheck.retryAfterSeconds);
-    }
+    const rate = enforceRouteRateLimit(request, 'location', 60, 60_000);
+    if (!rate.allowed) return rate.response;
 
     const { searchParams } = new URL(request.url);
-    const q = searchParams.get('q') || '';
+    const validated = LocationSearchQuerySchema.safeParse({
+      q: searchParams.get('q') || '',
+    });
 
-    const validated = LocationSearchQuerySchema.safeParse({ q });
     if (!validated.success) {
       return NextResponse.json(
         { error: 'Query parameter q is required (1–100 chars).' },
@@ -28,9 +25,10 @@ export async function GET(request: NextRequest) {
 
     const provider = new DemoAirQualityProvider();
     const results = await provider.searchLocations(validated.data.q);
-
     return NextResponse.json({ results });
-  } catch {
+  } catch (err: unknown) {
+    if (typeof err === 'object' && err !== null && 'digest' in err) throw err;
+    console.error('[api/location/search] Search error:', err);
     return NextResponse.json({ error: 'Error searching locations' }, { status: 500 });
   }
 }

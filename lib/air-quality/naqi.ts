@@ -7,9 +7,79 @@ import {
 
 export const STANDARD_LIMITS = POLLUTANT_STANDARD_LIMITS;
 
+export interface AQICategoryMetadata {
+  category: AQICategory;
+  categoryColor: string;
+  categoryDescription: string;
+  healthImplications: string;
+  cautionaryStatement: string;
+}
+
+interface AQICategoryRule extends AQICategoryMetadata {
+  maxAqi: number;
+}
+
+const AQI_CATEGORY_RULES: ReadonlyArray<AQICategoryRule> = [
+  {
+    maxAqi: AQI_THRESHOLDS.GOOD_MAX,
+    category: 'Good',
+    categoryColor: '#10b981',
+    categoryDescription: 'Minimal Health Impact',
+    healthImplications: 'Air quality is considered satisfactory, and air pollution poses little or no risk.',
+    cautionaryStatement: 'Enjoy outdoor activities without precautions.',
+  },
+  {
+    maxAqi: AQI_THRESHOLDS.SATISFACTORY_MAX,
+    category: 'Satisfactory',
+    categoryColor: '#84cc16',
+    categoryDescription: 'Minor Breathing Discomfort for Sensitive People',
+    healthImplications:
+      'Air quality is acceptable; however, a small number of sensitive individuals may experience minor irritation.',
+    cautionaryStatement: 'Sensitive groups with asthma should consider monitoring outdoor symptoms.',
+  },
+  {
+    maxAqi: AQI_THRESHOLDS.MODERATE_MAX,
+    category: 'Moderate',
+    categoryColor: '#eab308',
+    categoryDescription: 'Breathing Discomfort to People with Lung, Asthma & Heart Diseases',
+    healthImplications:
+      'May cause breathing discomfort to people with asthma and heart conditions, children, and elderly.',
+    cautionaryStatement: 'Reduce prolonged or heavy outdoor exertion. Keep indoor air clean.',
+  },
+  {
+    maxAqi: AQI_THRESHOLDS.POOR_MAX,
+    category: 'Poor',
+    categoryColor: '#f97316',
+    categoryDescription: 'Breathing Discomfort to Most People on Prolonged Exposure',
+    healthImplications:
+      'Causes breathing discomfort to most people on prolonged exposure. Significant risk for sensitive groups.',
+    cautionaryStatement:
+      'Avoid prolonged outdoor exertion. Wear N95 masks during heavy traffic commutes. Run indoor air purifiers.',
+  },
+  {
+    maxAqi: AQI_THRESHOLDS.VERY_POOR_MAX,
+    category: 'Very Poor',
+    categoryColor: '#ef4444',
+    categoryDescription: 'Respiratory Illness on Prolonged Exposure',
+    healthImplications:
+      'Can cause respiratory illness to people on prolonged exposure. Pronounced effect on people with existing conditions.',
+    cautionaryStatement:
+      'Avoid outdoor exercise completely. Shift commute to enclosed transit (Metro/Bus) with N95 mask. Keep windows sealed.',
+  },
+];
+
+const SEVERE_CATEGORY_METADATA: AQICategoryMetadata = {
+  category: 'Severe',
+  categoryColor: '#7f1d1d',
+  categoryDescription: 'Air quality is severe. Reduce unnecessary outdoor exposure.',
+  healthImplications:
+    'Affects healthy people and seriously impacts those with existing diseases. High toxicity risk across urban population.',
+  cautionaryStatement:
+    'Emergency precautions active. Stay indoors. Run HEPA purifiers continuously. Follow official GRAP Stage IV guidelines.',
+};
+
 /**
  * Calculates the CPCB Indian NAQI sub-index for a single pollutant concentration.
- * Handles negative, NaN, or non-finite inputs safely by returning 0.
  */
 export function calculateSubIndex(pollutant: PollutantType, concentration: number): number {
   if (!Number.isFinite(concentration) || concentration <= 0) return 0;
@@ -24,7 +94,6 @@ export function calculateSubIndex(pollutant: PollutantType, concentration: numbe
     }
   }
 
-  // If concentration exceeds highest breakpoint, extrapolate smoothly capped at 500
   const lastBp = bpList[bpList.length - 1];
   if (lastBp && concentration > lastBp.bHigh) {
     const extrapolated = lastBp.iHigh + Math.round(((concentration - lastBp.bHigh) / 50) * 10);
@@ -38,75 +107,17 @@ export function calculateSubIndex(pollutant: PollutantType, concentration: numbe
  * Maps a numeric Indian NAQI value to its official CPCB category, semantic color,
  * plain-language health implication, and cautionary guidance.
  */
-export function getCategoryFromAQI(aqi: number): {
-  category: AQICategory;
-  categoryColor: string;
-  categoryDescription: string;
-  healthImplications: string;
-  cautionaryStatement: string;
-} {
+export function getCategoryFromAQI(aqi: number): AQICategoryMetadata {
   const safeAqi = Number.isFinite(aqi) ? Math.max(0, aqi) : 0;
-
-  if (safeAqi <= AQI_THRESHOLDS.GOOD_MAX) {
-    return {
-      category: 'Good',
-      categoryColor: '#10b981',
-      categoryDescription: 'Minimal Health Impact',
-      healthImplications: 'Air quality is considered satisfactory, and air pollution poses little or no risk.',
-      cautionaryStatement: 'Enjoy outdoor activities without precautions.',
-    };
-  }
-  if (safeAqi <= AQI_THRESHOLDS.SATISFACTORY_MAX) {
-    return {
-      category: 'Satisfactory',
-      categoryColor: '#84cc16',
-      categoryDescription: 'Minor Breathing Discomfort for Sensitive People',
-      healthImplications:
-        'Air quality is acceptable; however, a small number of sensitive individuals may experience minor irritation.',
-      cautionaryStatement: 'Sensitive groups with asthma should consider monitoring outdoor symptoms.',
-    };
-  }
-  if (safeAqi <= AQI_THRESHOLDS.MODERATE_MAX) {
-    return {
-      category: 'Moderate',
-      categoryColor: '#eab308',
-      categoryDescription: 'Breathing Discomfort to People with Lung, Asthma & Heart Diseases',
-      healthImplications:
-        'May cause breathing discomfort to people with asthma and heart conditions, children, and elderly.',
-      cautionaryStatement: 'Reduce prolonged or heavy outdoor exertion. Keep indoor air clean.',
-    };
-  }
-  if (safeAqi <= AQI_THRESHOLDS.POOR_MAX) {
-    return {
-      category: 'Poor',
-      categoryColor: '#f97316',
-      categoryDescription: 'Breathing Discomfort to Most People on Prolonged Exposure',
-      healthImplications:
-        'Causes breathing discomfort to most people on prolonged exposure. Significant risk for sensitive groups.',
-      cautionaryStatement:
-        'Avoid prolonged outdoor exertion. Wear N95 masks during heavy traffic commutes. Run indoor air purifiers.',
-    };
-  }
-  if (safeAqi <= AQI_THRESHOLDS.VERY_POOR_MAX) {
-    return {
-      category: 'Very Poor',
-      categoryColor: '#ef4444',
-      categoryDescription: 'Respiratory Illness on Prolonged Exposure',
-      healthImplications:
-        'Can cause respiratory illness to people on prolonged exposure. Pronounced effect on people with existing conditions.',
-      cautionaryStatement:
-        'Avoid outdoor exercise completely. Shift commute to enclosed transit (Metro/Bus) with N95 mask. Keep windows sealed.',
-    };
-  }
+  const matched = AQI_CATEGORY_RULES.find((rule) => safeAqi <= rule.maxAqi);
+  if (!matched) return SEVERE_CATEGORY_METADATA;
 
   return {
-    category: 'Severe',
-    categoryColor: '#7f1d1d',
-    categoryDescription: 'Air quality is severe. Reduce unnecessary outdoor exposure.',
-    healthImplications:
-      'Affects healthy people and seriously impacts those with existing diseases. High toxicity risk across urban population.',
-    cautionaryStatement:
-      'Emergency precautions active. Stay indoors. Run HEPA purifiers continuously. Follow official GRAP Stage IV guidelines.',
+    category: matched.category,
+    categoryColor: matched.categoryColor,
+    categoryDescription: matched.categoryDescription,
+    healthImplications: matched.healthImplications,
+    cautionaryStatement: matched.cautionaryStatement,
   };
 }
 
@@ -124,7 +135,6 @@ export function calculateCompositeNAQI(
   const measurements: Partial<Record<PollutantType, PollutantMeasurement>> = {};
   let maxSubIndex = 0;
   let dominant: PollutantType = 'pm25';
-
   const allPollutants: PollutantType[] = ['pm25', 'pm10', 'no2', 'so2', 'co', 'o3'];
 
   for (const p of allPollutants) {

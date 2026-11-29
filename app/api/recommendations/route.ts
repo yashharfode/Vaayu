@@ -2,41 +2,31 @@ import { NextRequest, NextResponse } from 'next/server';
 import { generateDeterministicCleanAirPlan } from '@/lib/recommendations/engine';
 import { RecommendationRequestSchema } from '@/lib/validation/schemas';
 import { AirQualitySnapshot } from '@/types/airQuality';
-import {
-  checkRateLimit,
-  createRateLimitResponse,
-  getClientIp,
-} from '@/lib/security/sanitizer';
+import { enforceRouteRateLimit, parseAndValidateBody } from '@/lib/api/routeHelpers';
 
-export async function POST(request: NextRequest) {
+/**
+ * POST /api/recommendations — Generates a personalized deterministic clean-air
+ * action plan and 24-hour diurnal timeline from AQI snapshot and user profile.
+ */
+export async function POST(request: NextRequest): Promise<NextResponse> {
   try {
-    const ip = getClientIp(request);
-    const rateCheck = checkRateLimit(`recommendations-${ip}`, 60, 60_000);
-    if (!rateCheck.allowed) {
-      return createRateLimitResponse(rateCheck.retryAfterSeconds);
-    }
+    const rate = enforceRouteRateLimit(request, 'recommendations', 60, 60_000);
+    if (!rate.allowed) return rate.response;
 
-    let body: unknown;
-    try {
-      body = await request.json();
-    } catch {
-      return NextResponse.json({ error: 'Invalid JSON request body.' }, { status: 400 });
-    }
-
-    const validated = RecommendationRequestSchema.safeParse(body);
-    if (!validated.success) {
-      return NextResponse.json(
-        { error: 'Invalid snapshot or profile payload.', details: validated.error.flatten() },
-        { status: 400 }
-      );
-    }
+    const body = await parseAndValidateBody(
+      request,
+      RecommendationRequestSchema,
+      'Invalid snapshot or profile payload.'
+    );
+    if (!body.ok) return body.response;
 
     const plan = generateDeterministicCleanAirPlan(
-      validated.data.snapshot as unknown as AirQualitySnapshot,
-      validated.data.profile
+      body.data.snapshot as unknown as AirQualitySnapshot,
+      body.data.profile
     );
     return NextResponse.json(plan);
-  } catch {
+  } catch (err: unknown) {
+    console.error('[api/recommendations] Generation error:', err);
     return NextResponse.json({ error: 'Failed to generate clean air plan.' }, { status: 500 });
   }
 }

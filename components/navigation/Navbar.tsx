@@ -1,6 +1,5 @@
 'use client';
 
-import React from 'react';
 import { NavTabId } from '@/types/navigation';
 import { Wind, MapPin, SlidersHorizontal, Cpu, ChevronRight } from 'lucide-react';
 

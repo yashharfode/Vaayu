@@ -2,30 +2,26 @@ import { NextRequest, NextResponse } from 'next/server';
 import { AirQualityQuerySchema } from '@/lib/validation/schemas';
 import { AirQualityProviderFactory, ProviderType } from '@/lib/air-quality/providers/providerFactory';
 import { DEMO_SCENARIOS } from '@/lib/demo/scenarios';
-import {
-  checkRateLimit,
-  createRateLimitResponse,
-  getClientIp,
-} from '@/lib/security/sanitizer';
+import { enforceRouteRateLimit } from '@/lib/api/routeHelpers';
 
-export async function GET(request: NextRequest) {
+/**
+ * GET /api/air-quality — Retrieves normalized Indian NAQI snapshot by city,
+ * coordinates, or demo scenario identifier.
+ */
+export async function GET(request: NextRequest): Promise<NextResponse> {
   try {
-    const ip = getClientIp(request);
-    const rateCheck = checkRateLimit(`aqi-${ip}`, 60, 60_000);
-    if (!rateCheck.allowed) {
-      return createRateLimitResponse(rateCheck.retryAfterSeconds);
-    }
+    const rate = enforceRouteRateLimit(request, 'aqi', 60, 60_000);
+    if (!rate.allowed) return rate.response;
 
     const { searchParams } = new URL(request.url);
-    const rawParams = {
+    const parsed = AirQualityQuerySchema.safeParse({
       city: searchParams.get('city') || undefined,
       lat: searchParams.get('lat') || undefined,
       lon: searchParams.get('lon') || undefined,
       provider: searchParams.get('provider') || undefined,
       scenarioId: searchParams.get('scenarioId') || undefined,
-    };
+    });
 
-    const parsed = AirQualityQuerySchema.safeParse(rawParams);
     if (!parsed.success) {
       return NextResponse.json(
         { error: 'Invalid query parameters', details: parsed.error.flatten() },
@@ -37,39 +33,35 @@ export async function GET(request: NextRequest) {
 
     if (scenarioId) {
       const scenario = DEMO_SCENARIOS.find((s) => s.id === scenarioId);
-      if (scenario) {
-        if (scenario.isApiErrorSimulation) {
-          return NextResponse.json(
-            {
-              error: 'Simulated Upstream CPCB/OpenAQ API connection timeout (Demo Scenario 6).',
-              isSimulation: true,
-              recoveryHint: 'Switch to live provider or another demo scenario.',
-            },
-            { status: 503 }
-          );
-        }
-        return NextResponse.json(scenario.airQualitySnapshot, {
-          headers: {
-            'Cache-Control': 'no-store',
-            'X-VAAYU-Scenario': scenario.id,
+      if (scenario?.isApiErrorSimulation) {
+        return NextResponse.json(
+          {
+            error: 'Simulated Upstream CPCB/OpenAQ API connection timeout (Demo Scenario 6).',
+            isSimulation: true,
+            recoveryHint: 'Switch to live provider or another demo scenario.',
           },
+          { status: 503 }
+        );
+      }
+      if (scenario) {
+        return NextResponse.json(scenario.airQualitySnapshot, {
+          headers: { 'Cache-Control': 'no-store', 'X-VAAYU-Scenario': scenario.id },
         });
       }
     }
 
     const aqiProvider = AirQualityProviderFactory.getProvider(provider as ProviderType);
-
     const snapshot =
       lat !== undefined && lon !== undefined
         ? await aqiProvider.getLiveAirQuality(lat, lon)
         : await aqiProvider.getCityAirQuality(city);
 
     return NextResponse.json(snapshot, {
-      headers: {
-        'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=60',
-      },
+      headers: { 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=60' },
     });
-  } catch {
+  } catch (err: unknown) {
+    if (typeof err === 'object' && err !== null && 'digest' in err) throw err;
+    console.error('[api/air-quality] Provider failure:', err);
     return NextResponse.json(
       { error: 'Unable to retrieve air quality snapshot. Please retry or select Demo Mode.' },
       { status: 500 }

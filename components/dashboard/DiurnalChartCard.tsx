@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import { useMemo } from 'react';
 import { INDOOR_INFILTRATION_CONSTANTS } from '@/constants/airQualityPhysics';
 
 interface DiurnalChartCardProps {

@@ -2,38 +2,30 @@
 
 import React, { useState } from 'react';
 import { DayPlanSlot } from '@/types/recommendation';
-import {
-  Dumbbell,
-  Train,
-  Wind,
-  Moon,
-  Clock,
-  ChevronDown,
-  ChevronUp,
-} from 'lucide-react';
+import { PLANNER_STATUS_BADGE_STYLES } from '@/lib/utils/formatters';
+import { Dumbbell, Train, Wind, Moon, Clock, ChevronDown, ChevronUp } from 'lucide-react';
 
 interface DayPlannerTimelineProps {
   timeline: DayPlanSlot[];
   severeModeActive: boolean;
 }
 
+const SLOT_ICON_MAP: Record<
+  DayPlanSlot['activityType'],
+  { Icon: React.ComponentType<{ className?: string }>; colorClass: string }
+> = {
+  workout: { Icon: Dumbbell, colorClass: 'text-cyan-400' },
+  commute: { Icon: Train, colorClass: 'text-emerald-400' },
+  ventilation: { Icon: Wind, colorClass: 'text-amber-400' },
+  indoor: { Icon: Moon, colorClass: 'text-indigo-400' },
+  evening: { Icon: Clock, colorClass: 'text-slate-400' },
+};
+
+/**
+ * Compact 24-hour diurnal clean-air schedule with expandable rationale per time slot.
+ */
 export function DayPlannerTimeline({ timeline }: DayPlannerTimelineProps) {
   const [expandedIndex, setExpandedIndex] = useState<number | null>(null);
-
-  const getSlotIcon = (activityType: string) => {
-    switch (activityType) {
-      case 'workout':
-        return <Dumbbell className="h-4 w-4 text-cyan-400" aria-hidden="true" />;
-      case 'commute':
-        return <Train className="h-4 w-4 text-emerald-400" aria-hidden="true" />;
-      case 'ventilation':
-        return <Wind className="h-4 w-4 text-amber-400" aria-hidden="true" />;
-      case 'indoor':
-        return <Moon className="h-4 w-4 text-indigo-400" aria-hidden="true" />;
-      default:
-        return <Clock className="h-4 w-4 text-slate-400" aria-hidden="true" />;
-    }
-  };
 
   return (
     <section aria-labelledby="planner-heading" className="space-y-4">
@@ -55,21 +47,21 @@ export function DayPlannerTimeline({ timeline }: DayPlannerTimelineProps) {
         {timeline.map((slot, idx) => {
           const isExpanded = expandedIndex === idx;
           const slotPanelId = `planner-slot-${idx}`;
+          const { Icon, colorClass } = SLOT_ICON_MAP[slot.activityType];
+          const statusBadge = PLANNER_STATUS_BADGE_STYLES[slot.status];
 
           return (
-            <div key={idx} className="py-3.5 first:pt-0 last:pb-0 space-y-2">
+            <div key={slot.time} className="py-3.5 first:pt-0 last:pb-0 space-y-2">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <span className="font-mono text-xs font-semibold text-cyan-400 w-16 shrink-0">
                     {slot.time}
                   </span>
                   <div className="p-1 rounded-md bg-slate-800 text-slate-300">
-                    {getSlotIcon(slot.activityType)}
+                    <Icon className={`h-4 w-4 ${colorClass}`} aria-hidden="true" />
                   </div>
                   <div>
-                    <span className="text-sm font-semibold text-white">
-                      {slot.title}
-                    </span>
+                    <span className="text-sm font-semibold text-white">{slot.title}</span>
                     <span className="text-xs text-slate-400 ml-2 hidden sm:inline">
                       → {slot.recommendedChoice}
                     </span>
@@ -77,16 +69,8 @@ export function DayPlannerTimeline({ timeline }: DayPlannerTimelineProps) {
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <span
-                    className={`text-[10px] font-medium px-2 py-0.5 rounded-full ${
-                      slot.status === 'avoid'
-                        ? 'bg-rose-950 text-rose-300 border border-rose-800/80'
-                        : slot.status === 'caution'
-                        ? 'bg-amber-950 text-amber-300 border border-amber-800/80'
-                        : 'bg-emerald-950 text-emerald-300 border border-emerald-800/80'
-                    }`}
-                  >
-                    {slot.status === 'avoid' ? 'Hazard Window' : slot.status === 'caution' ? 'Caution' : 'Safe Window'}
+                  <span className={`text-[10px] font-medium px-2 py-0.5 rounded-full ${statusBadge.className}`}>
+                    {statusBadge.label}
                   </span>
 
                   <button
@@ -106,9 +90,7 @@ export function DayPlannerTimeline({ timeline }: DayPlannerTimelineProps) {
                 </div>
               </div>
 
-              <div className="text-xs text-slate-300 pl-19 sm:hidden">
-                → {slot.recommendedChoice}
-              </div>
+              <div className="text-xs text-slate-300 pl-19 sm:hidden">→ {slot.recommendedChoice}</div>
 
               {isExpanded && (
                 <div
@@ -118,9 +100,7 @@ export function DayPlannerTimeline({ timeline }: DayPlannerTimelineProps) {
                   <p className="text-slate-300">
                     <strong className="text-slate-200">Why it matters:</strong> {slot.whyItMatters}
                   </p>
-                  <p className="text-[11px] text-slate-400">
-                    Context: {slot.aqiContext}
-                  </p>
+                  <p className="text-[11px] text-slate-400">Context: {slot.aqiContext}</p>
                 </div>
               )}
             </div>

@@ -1,49 +1,36 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCommunityMetrics, logCommunityAction } from '@/lib/community/service';
 import { CommunityPledgeRequestSchema } from '@/lib/validation/schemas';
-import {
-  checkRateLimit,
-  createRateLimitResponse,
-  getClientIp,
-} from '@/lib/security/sanitizer';
+import { enforceRouteRateLimit, parseAndValidateBody } from '@/lib/api/routeHelpers';
 
-export async function GET(request: NextRequest) {
-  const ip = getClientIp(request);
-  const rateCheck = checkRateLimit(`community-get-${ip}`, 60, 60_000);
-  if (!rateCheck.allowed) {
-    return createRateLimitResponse(rateCheck.retryAfterSeconds);
-  }
+/**
+ * GET /api/community — Returns anonymized community clean-air metrics and pledges.
+ */
+export async function GET(request: NextRequest): Promise<NextResponse> {
+  const rate = enforceRouteRateLimit(request, 'community-get', 60, 60_000);
+  if (!rate.allowed) return rate.response;
 
-  const data = getCommunityMetrics();
-  return NextResponse.json(data);
+  return NextResponse.json(getCommunityMetrics());
 }
 
-export async function POST(request: NextRequest) {
+/**
+ * POST /api/community — Records an anonymous community clean-air pledge action.
+ */
+export async function POST(request: NextRequest): Promise<NextResponse> {
   try {
-    const ip = getClientIp(request);
-    const rateCheck = checkRateLimit(`community-post-${ip}`, 20, 60_000);
-    if (!rateCheck.allowed) {
-      return createRateLimitResponse(rateCheck.retryAfterSeconds);
-    }
+    const rate = enforceRouteRateLimit(request, 'community-post', 20, 60_000);
+    if (!rate.allowed) return rate.response;
 
-    let body: unknown;
-    try {
-      body = await request.json();
-    } catch {
-      return NextResponse.json({ error: 'Invalid JSON request body.' }, { status: 400 });
-    }
+    const body = await parseAndValidateBody(
+      request,
+      CommunityPledgeRequestSchema,
+      'Valid pledgeId is required.'
+    );
+    if (!body.ok) return body.response;
 
-    const validated = CommunityPledgeRequestSchema.safeParse(body);
-    if (!validated.success) {
-      return NextResponse.json(
-        { error: 'Valid pledgeId is required.', details: validated.error.flatten() },
-        { status: 400 }
-      );
-    }
-
-    const result = logCommunityAction(validated.data.pledgeId);
-    return NextResponse.json(result);
-  } catch {
+    return NextResponse.json(logCommunityAction(body.data.pledgeId));
+  } catch (err: unknown) {
+    console.error('[api/community] Action recording failed:', err);
     return NextResponse.json({ error: 'Failed to record community action.' }, { status: 500 });
   }
 }

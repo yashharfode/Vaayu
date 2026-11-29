@@ -1,8 +1,8 @@
 'use client';
 
-import React from 'react';
-import { AirQualitySnapshot, AQICategory } from '@/types/airQuality';
+import { AirQualitySnapshot } from '@/types/airQuality';
 import { AQI_THRESHOLDS, INDOOR_INFILTRATION_CONSTANTS } from '@/constants/airQualityPhysics';
+import { AQI_CATEGORY_PILL_STYLES, formatMinutesAgo } from '@/lib/utils/formatters';
 import { Wind, Leaf, ShieldAlert, ArrowUpRight } from 'lucide-react';
 
 interface AQIHeroProps {
@@ -14,6 +14,10 @@ interface AQIHeroProps {
   onViewTrips?: () => void;
 }
 
+/**
+ * Primary 3-card Bento Hero displaying live CPCB Indian NAQI meter,
+ * estimated indoor vs. outdoor PM2.5 exposure, and daily commute savings.
+ */
 export function AQIHero({
   snapshot,
   onViewPlan,
@@ -34,7 +38,7 @@ export function AQIHero({
   } = snapshot;
 
   const isSevere = aqi >= AQI_THRESHOLDS.GRAP_STAGE_4_AQI || (grapStage ?? 0) >= 4;
-  const minutesAgo = Math.max(1, Math.round(freshnessSeconds / 60));
+  const minutesAgo = formatMinutesAgo(freshnessSeconds);
 
   const outdoorPm25 = pollutants.pm25?.value ?? 0;
   const infiltrationCoeff = hasAirPurifier
@@ -47,24 +51,8 @@ export function AQIHero({
   const cappedAqi = Math.min(AQI_THRESHOLDS.MAX_SCALE, Math.max(0, aqi));
   const strokeDashoffset = circumference * (1 - cappedAqi / AQI_THRESHOLDS.MAX_SCALE);
 
-  const getPillStyle = (cat: AQICategory) => {
-    switch (cat) {
-      case 'Good':
-      case 'Satisfactory':
-        return 'bg-[#9be564] text-[#0e100f]';
-      case 'Moderate':
-        return 'bg-[#eab308] text-[#0e100f]';
-      case 'Poor':
-        return 'bg-[#f97316] text-[#0e100f]';
-      case 'Very Poor':
-      case 'Severe':
-        return 'bg-[#7e469c] text-white';
-    }
-  };
-
   return (
     <section aria-labelledby="aqi-hero-heading" className="space-y-3">
-      {/* Top Heading Row */}
       <div className="flex items-center justify-between">
         <h1 id="aqi-hero-heading" className="text-xl font-semibold text-white tracking-tight">
           {station.city} Overview
@@ -74,9 +62,7 @@ export function AQIHero({
         </span>
       </div>
 
-      {/* 3-Card Bento Row (Inspired by Reference Layout) */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5" aria-live="polite" aria-atomic="true">
-        {/* Card 1: Current AQI Level */}
         <div className="rounded-2xl border border-[#262a27] bg-[#171918] p-4 flex flex-col justify-between gap-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
@@ -89,7 +75,6 @@ export function AQIHero({
               </div>
             </div>
 
-            {/* Accessible Circular Meter */}
             <div
               role="meter"
               aria-label="Indian National Air Quality Index meter"
@@ -100,14 +85,7 @@ export function AQIHero({
               className="relative h-14 w-14 flex items-center justify-center shrink-0"
             >
               <svg className="h-14 w-14 -rotate-90" viewBox="0 0 64 64" aria-hidden="true">
-                <circle
-                  cx="32"
-                  cy="32"
-                  r={radius}
-                  stroke="#262a27"
-                  strokeWidth="5"
-                  fill="transparent"
-                />
+                <circle cx="32" cy="32" r={radius} stroke="#262a27" strokeWidth="5" fill="transparent" />
                 <circle
                   cx="32"
                   cy="32"
@@ -126,13 +104,12 @@ export function AQIHero({
             </div>
           </div>
 
-          <div className={`rounded-full px-4 py-2 flex items-center justify-between ${getPillStyle(category)}`}>
+          <div className={`rounded-full px-4 py-2 flex items-center justify-between ${AQI_CATEGORY_PILL_STYLES[category]}`}>
             <span className="text-2xl font-bold font-mono tracking-tight">{aqi}</span>
             <span className="text-xs font-bold uppercase tracking-wider">{category}</span>
           </div>
         </div>
 
-        {/* Card 2: Indoor vs Outdoor PM2.5 Dual Capsule */}
         <div className="rounded-2xl border border-[#262a27] bg-[#171918] p-4 flex flex-col justify-between gap-4">
           <div className="flex items-center justify-between">
             <div className="leading-tight">
@@ -162,7 +139,6 @@ export function AQIHero({
           </div>
         </div>
 
-        {/* Card 3: Today's Estimated Commute Impact */}
         <div className="rounded-2xl border border-[#262a27] bg-[#171918] p-4 flex flex-col justify-between gap-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
@@ -195,7 +171,6 @@ export function AQIHero({
         </div>
       </div>
 
-      {/* Minimal Severe Strip (Only when AQI >= 400) */}
       {isSevere && (
         <div
           role="region"

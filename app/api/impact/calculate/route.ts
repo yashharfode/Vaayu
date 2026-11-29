@@ -1,40 +1,24 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ImpactCalculateSchema } from '@/lib/validation/schemas';
 import { calculateTripImpact } from '@/lib/impact/calculator';
-import {
-  checkRateLimit,
-  createRateLimitResponse,
-  getClientIp,
-} from '@/lib/security/sanitizer';
+import { enforceRouteRateLimit, parseAndValidateBody } from '@/lib/api/routeHelpers';
 
-export async function POST(request: NextRequest) {
+/**
+ * POST /api/impact/calculate — Computes deterministic CO₂, fuel cost, and
+ * travel-time comparisons across Indian urban transit modes.
+ */
+export async function POST(request: NextRequest): Promise<NextResponse> {
   try {
-    const ip = getClientIp(request);
-    const rateCheck = checkRateLimit(`impact-${ip}`, 60, 60_000);
-    if (!rateCheck.allowed) {
-      return createRateLimitResponse(rateCheck.retryAfterSeconds);
-    }
+    const rate = enforceRouteRateLimit(request, 'impact', 60, 60_000);
+    if (!rate.allowed) return rate.response;
 
-    let body: unknown;
-    try {
-      body = await request.json();
-    } catch {
-      return NextResponse.json({ error: 'Invalid JSON request body.' }, { status: 400 });
-    }
+    const body = await parseAndValidateBody(request, ImpactCalculateSchema);
+    if (!body.ok) return body.response;
 
-    const validated = ImpactCalculateSchema.safeParse(body);
-    if (!validated.success) {
-      return NextResponse.json(
-        { error: 'Invalid input payload', details: validated.error.flatten() },
-        { status: 400 }
-      );
-    }
-
-    const { distanceKm, baselineMode, currentAQI } = validated.data;
-    const result = calculateTripImpact(distanceKm, baselineMode, currentAQI);
-
-    return NextResponse.json(result);
-  } catch {
+    const { distanceKm, baselineMode, currentAQI } = body.data;
+    return NextResponse.json(calculateTripImpact(distanceKm, baselineMode, currentAQI));
+  } catch (err: unknown) {
+    console.error('[api/impact/calculate] Calculation error:', err);
     return NextResponse.json({ error: 'Failed to calculate environmental impact' }, { status: 500 });
   }
 }

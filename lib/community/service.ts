@@ -53,6 +53,9 @@ const cityLeaderboard: CityCommunityLeaderboard[] = [
   { city: 'Lucknow', activeUsers: 1502, co2SavedKg: 2410, transitShiftsLogged: 1750 },
 ];
 
+/**
+ * Returns anonymized community clean-air participation metrics, pledges, and city leaderboard.
+ */
 export function getCommunityMetrics(): {
   metrics: CommunityMetric;
   pledges: CommunityPledgeAction[];
@@ -65,6 +68,9 @@ export function getCommunityMetrics(): {
   };
 }
 
+/**
+ * Increments anonymized community impact totals for a verified pledge identifier.
+ */
 export function logCommunityAction(pledgeId: string): { success: boolean; updatedMetrics: CommunityMetric } {
   const pledge = communityPledges.find((p) => p.id === pledgeId);
   if (pledge) {

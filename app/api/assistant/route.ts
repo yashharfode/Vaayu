@@ -1,44 +1,30 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { AssistantQuerySchema } from '@/lib/validation/schemas';
 import { processAssistantQuery } from '@/lib/ai/assistant';
-import {
-  checkRateLimit,
-  createRateLimitResponse,
-  getClientIp,
-} from '@/lib/security/sanitizer';
+import { enforceRouteRateLimit, parseAndValidateBody } from '@/lib/api/routeHelpers';
 
-export async function POST(request: NextRequest) {
+/**
+ * POST /api/assistant — Answers user clean-air questions grounded strictly
+ * in verified CPCB telemetry and deterministic ARAI impact calculations.
+ */
+export async function POST(request: NextRequest): Promise<NextResponse> {
   try {
-    const ip = getClientIp(request);
-    const rateCheck = checkRateLimit(`assistant-${ip}`, 10, 60_000);
-    if (!rateCheck.allowed) {
-      return createRateLimitResponse(rateCheck.retryAfterSeconds);
-    }
+    const rate = enforceRouteRateLimit(request, 'assistant', 10, 60_000);
+    if (!rate.allowed) return rate.response;
 
-    let body: unknown;
-    try {
-      body = await request.json();
-    } catch {
-      return NextResponse.json({ error: 'Invalid JSON request body.' }, { status: 400 });
-    }
+    const body = await parseAndValidateBody(
+      request,
+      AssistantQuerySchema,
+      'Malformed assistant request'
+    );
+    if (!body.ok) return body.response;
 
-    const validated = AssistantQuerySchema.safeParse(body);
-    if (!validated.success) {
-      return NextResponse.json(
-        { error: 'Malformed assistant request', details: validated.error.flatten() },
-        { status: 400 }
-      );
-    }
-
-    const { userMessage, context } = validated.data;
-    const response = await processAssistantQuery(userMessage, context);
-
+    const response = await processAssistantQuery(body.data.userMessage, body.data.context);
     return NextResponse.json(response, {
-      headers: {
-        'X-RateLimit-Remaining': String(rateCheck.remaining),
-      },
+      headers: { 'X-RateLimit-Remaining': String(rate.remaining) },
     });
-  } catch {
+  } catch (err: unknown) {
+    console.error('[api/assistant] Failed to process query:', err);
     return NextResponse.json(
       { error: 'Error generating grounded assistant response.' },
       { status: 500 }

@@ -4,9 +4,13 @@ import { OpenAQProvider } from './openAqProvider';
 
 export type ProviderType = 'cpcb' | 'openaq' | 'demo';
 
+/**
+ * Factory resolving the configured AirQualityProvider implementation (Dependency Inversion).
+ */
 export class AirQualityProviderFactory {
   private static instance: AirQualityProvider;
 
+  /** Returns the requested air quality provider instance, defaulting to CPCB/CAAQMS. */
   static getProvider(type?: ProviderType): AirQualityProvider {
     if (type === 'openaq') {
       return new OpenAQProvider();
