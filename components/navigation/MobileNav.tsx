@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { NavTabId } from '@/types/navigation';
-import { LayoutDashboard, Calendar, Compass, Sparkles, User } from 'lucide-react';
+import { LayoutGrid, Calendar, Compass, Sparkles, User } from 'lucide-react';
 
 interface MobileNavProps {
   activeTab: NavTabId;
@@ -15,7 +15,7 @@ const MOBILE_TABS: ReadonlyArray<{
   label: string;
   icon: React.ComponentType<{ className?: string }>;
 }> = [
-  { id: 'home', label: 'Home', icon: LayoutDashboard },
+  { id: 'home', label: 'Home', icon: LayoutGrid },
   { id: 'plan', label: 'Plan', icon: Calendar },
   { id: 'trips', label: 'Trips', icon: Compass },
   { id: 'assistant', label: 'Ask', icon: Sparkles },
@@ -25,7 +25,7 @@ export function MobileNav({ activeTab, onSelectTab, onOpenProfile }: MobileNavPr
   return (
     <nav
       aria-label="Mobile Navigation"
-      className="md:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-slate-800 bg-slate-950/95 backdrop-blur-md px-2 py-1.5"
+      className="md:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-[#232724] bg-[#0e100f]/95 backdrop-blur-md px-2 py-1.5"
     >
       <div className="flex items-center justify-around">
         {MOBILE_TABS.map((tab) => {
@@ -39,7 +39,7 @@ export function MobileNav({ activeTab, onSelectTab, onOpenProfile }: MobileNavPr
               aria-current={isActive ? 'page' : undefined}
               onClick={() => onSelectTab(tab.id)}
               className={`flex flex-col items-center justify-center py-1 px-3 rounded-lg transition-colors cursor-pointer ${
-                isActive ? 'text-cyan-400 font-bold' : 'text-slate-400 hover:text-slate-200'
+                isActive ? 'text-[#9be564] font-semibold' : 'text-[#8f9691] hover:text-white'
               }`}
             >
               <Icon className="h-5 w-5" aria-hidden="true" />
@@ -52,7 +52,7 @@ export function MobileNav({ activeTab, onSelectTab, onOpenProfile }: MobileNavPr
           type="button"
           onClick={onOpenProfile}
           aria-label="Open Profile Settings"
-          className="flex flex-col items-center justify-center py-1 px-3 rounded-lg text-slate-400 hover:text-slate-200 transition-colors cursor-pointer"
+          className="flex flex-col items-center justify-center py-1 px-3 rounded-lg text-[#8f9691] hover:text-white transition-colors cursor-pointer"
         >
           <User className="h-5 w-5" aria-hidden="true" />
           <span className="text-[10px] mt-0.5">Profile</span>

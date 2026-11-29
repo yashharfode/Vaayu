@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { UserProfile } from '@/types/userProfile';
-import { Users, Shield, Briefcase, SlidersHorizontal } from 'lucide-react';
+import { Users, Shield, SlidersHorizontal } from 'lucide-react';
 
 interface HouseholdContextBarProps {
   profile: UserProfile;
@@ -18,7 +18,7 @@ const QUICK_PERSONAS: ReadonlyArray<{
 }> = [
   {
     id: 'family',
-    label: 'Family (Kids & Elderly)',
+    label: 'Family',
     match: (p) => p.occupation === 'homemaker' || (p.hasChildren && p.hasElderly && !p.hasAirPurifier),
     apply: (p) => ({
       ...p,
@@ -48,7 +48,7 @@ const QUICK_PERSONAS: ReadonlyArray<{
   },
   {
     id: 'office',
-    label: 'Daily Office Commuter',
+    label: 'Office',
     match: (p) => p.occupation === 'office_worker',
     apply: (p) => ({
       ...p,
@@ -78,10 +78,6 @@ const QUICK_PERSONAS: ReadonlyArray<{
   },
 ];
 
-/**
- * First-class household & lifestyle tailoring bar surfaced directly on the main dashboard
- * so citizens can adjust family vulnerability, HEPA availability, and commuter role in one tap.
- */
 export function HouseholdContextBar({
   profile,
   onUpdateProfile,
@@ -90,14 +86,9 @@ export function HouseholdContextBar({
   return (
     <section
       aria-label="Household and Lifestyle Context"
-      className="rounded-2xl border border-slate-800/90 bg-slate-900/50 px-4 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3"
+      className="rounded-2xl border border-[#262a27] bg-[#171918] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5"
     >
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider inline-flex items-center gap-1.5 mr-1">
-          <Briefcase className="h-3.5 w-3.5 text-cyan-400" aria-hidden="true" />
-          Tailored For:
-        </span>
-
+      <div className="flex flex-wrap items-center gap-1.5">
         {QUICK_PERSONAS.map((persona) => {
           const isActive = persona.match(profile);
           return (
@@ -106,10 +97,10 @@ export function HouseholdContextBar({
               type="button"
               aria-pressed={isActive}
               onClick={() => onUpdateProfile(persona.apply(profile))}
-              className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+              className={`px-3 py-1 rounded-full text-xs font-medium transition-colors cursor-pointer ${
                 isActive
-                  ? 'bg-cyan-500/15 text-cyan-300 border border-cyan-500/40 font-semibold'
-                  : 'bg-slate-800/60 text-slate-300 border border-slate-800 hover:bg-slate-800'
+                  ? 'bg-[#9be564] text-[#0e100f] font-semibold'
+                  : 'bg-[#0e100f] text-[#8f9691] border border-[#262a27] hover:text-white'
               }`}
             >
               {persona.label}
@@ -118,7 +109,7 @@ export function HouseholdContextBar({
         })}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 text-xs">
+      <div className="flex flex-wrap items-center gap-1.5 text-xs">
         <button
           type="button"
           aria-pressed={profile.hasChildren || profile.hasElderly}
@@ -129,14 +120,14 @@ export function HouseholdContextBar({
               hasElderly: !(profile.hasChildren || profile.hasElderly),
             })
           }
-          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border transition-colors cursor-pointer ${
+          className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border transition-colors cursor-pointer ${
             profile.hasChildren || profile.hasElderly
-              ? 'bg-amber-950/40 text-amber-300 border-amber-800/60'
-              : 'bg-slate-800/50 text-slate-400 border-slate-800 hover:text-slate-200'
+              ? 'bg-[#7e469c]/25 text-[#e9d5ff] border-[#7e469c]/60'
+              : 'bg-[#0e100f] text-[#8f9691] border-[#262a27] hover:text-white'
           }`}
         >
           <Users className="h-3 w-3" aria-hidden="true" />
-          <span>Kids / Elderly: {profile.hasChildren || profile.hasElderly ? 'Yes' : 'No'}</span>
+          <span>Kids/Elderly: {profile.hasChildren || profile.hasElderly ? 'Yes' : 'No'}</span>
         </button>
 
         <button
@@ -148,23 +139,23 @@ export function HouseholdContextBar({
               hasAirPurifier: !profile.hasAirPurifier,
             })
           }
-          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border transition-colors cursor-pointer ${
+          className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border transition-colors cursor-pointer ${
             profile.hasAirPurifier
-              ? 'bg-emerald-950/40 text-emerald-300 border-emerald-800/60'
-              : 'bg-slate-800/50 text-slate-400 border-slate-800 hover:text-slate-200'
+              ? 'bg-[#9be564]/15 text-[#9be564] border-[#9be564]/40'
+              : 'bg-[#0e100f] text-[#8f9691] border-[#262a27] hover:text-white'
           }`}
         >
           <Shield className="h-3 w-3" aria-hidden="true" />
-          <span>HEPA Purifier: {profile.hasAirPurifier ? 'Yes' : 'No'}</span>
+          <span>HEPA: {profile.hasAirPurifier ? 'On' : 'Off'}</span>
         </button>
 
         <button
           type="button"
           onClick={onOpenFullProfile}
-          className="inline-flex items-center gap-1 text-cyan-400 hover:text-cyan-300 font-medium px-2 py-1 cursor-pointer"
+          className="inline-flex items-center gap-1 text-[#8f9691] hover:text-white px-2.5 py-1 rounded-full border border-[#262a27] bg-[#0e100f] cursor-pointer"
         >
           <SlidersHorizontal className="h-3 w-3" aria-hidden="true" />
-          <span>Edit ({profile.commuteDistanceKm} km)</span>
+          <span>{profile.commuteDistanceKm} km</span>
         </button>
       </div>
     </section>

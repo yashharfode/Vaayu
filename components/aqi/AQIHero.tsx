@@ -2,23 +2,33 @@
 
 import React from 'react';
 import { AirQualitySnapshot, AQICategory } from '@/types/airQuality';
-import { ShieldAlert, ExternalLink, Clock, MapPin, ArrowRight } from 'lucide-react';
-import { Button } from '@/components/ui/Button';
-import { AQI_THRESHOLDS } from '@/constants/airQualityPhysics';
+import { AQI_THRESHOLDS, INDOOR_INFILTRATION_CONSTANTS } from '@/constants/airQualityPhysics';
+import { Wind, Leaf, ShieldAlert, ArrowUpRight } from 'lucide-react';
 
 interface AQIHeroProps {
   snapshot: AirQualitySnapshot;
   onViewPlan: () => void;
+  hasAirPurifier?: boolean;
+  co2AvoidedKg?: number;
+  savingsINR?: number;
+  onViewTrips?: () => void;
 }
 
-export function AQIHero({ snapshot, onViewPlan }: AQIHeroProps) {
+export function AQIHero({
+  snapshot,
+  onViewPlan,
+  hasAirPurifier = true,
+  co2AvoidedKg = 1.6,
+  savingsINR = 91,
+  onViewTrips,
+}: AQIHeroProps) {
   const {
     aqi,
     category,
     categoryColor,
     dominantPollutant,
+    pollutants,
     station,
-    dataSource,
     freshnessSeconds,
     grapStage,
   } = snapshot;
@@ -26,183 +36,196 @@ export function AQIHero({ snapshot, onViewPlan }: AQIHeroProps) {
   const isSevere = aqi >= AQI_THRESHOLDS.GRAP_STAGE_4_AQI || (grapStage ?? 0) >= 4;
   const minutesAgo = Math.max(1, Math.round(freshnessSeconds / 60));
 
-  const radius = 64;
-  const strokeWidth = 9;
+  const outdoorPm25 = pollutants.pm25?.value ?? 0;
+  const infiltrationCoeff = hasAirPurifier
+    ? INDOOR_INFILTRATION_CONSTANTS.HEPA_INFILTRATION_COEFF
+    : INDOOR_INFILTRATION_CONSTANTS.NATURAL_INFILTRATION_COEFF;
+  const indoorPm25 = Math.max(8, Math.round(outdoorPm25 * infiltrationCoeff));
+
+  const radius = 26;
   const circumference = 2 * Math.PI * radius;
   const cappedAqi = Math.min(AQI_THRESHOLDS.MAX_SCALE, Math.max(0, aqi));
-  const progressRatio = (cappedAqi / AQI_THRESHOLDS.MAX_SCALE) * 0.75;
-  const strokeDashoffset = circumference * (1 - progressRatio);
+  const strokeDashoffset = circumference * (1 - cappedAqi / AQI_THRESHOLDS.MAX_SCALE);
 
-  const getCategoryTheme = (cat: AQICategory) => {
+  const getPillStyle = (cat: AQICategory) => {
     switch (cat) {
       case 'Good':
-        return { text: 'text-emerald-400' };
       case 'Satisfactory':
-        return { text: 'text-lime-400' };
+        return 'bg-[#9be564] text-[#0e100f]';
       case 'Moderate':
-        return { text: 'text-amber-400' };
+        return 'bg-[#eab308] text-[#0e100f]';
       case 'Poor':
-        return { text: 'text-orange-400' };
+        return 'bg-[#f97316] text-[#0e100f]';
       case 'Very Poor':
-        return { text: 'text-red-400' };
       case 'Severe':
-        return { text: 'text-rose-400' };
+        return 'bg-[#7e469c] text-white';
     }
   };
 
-  const theme = getCategoryTheme(category);
-
   return (
-    <section aria-labelledby="aqi-hero-heading" className="space-y-4">
-      <div className="relative overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/70 p-6 md:p-8 backdrop-blur-sm">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-          {/* Left Details with polite live region for city/scenario switches */}
-          <div className="space-y-3 max-w-xl" aria-live="polite" aria-atomic="true">
-            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
-              <span className="font-semibold text-cyan-400 uppercase tracking-wider text-[11px]">
-                YOUR AIR RIGHT NOW
-              </span>
-              <span aria-hidden="true">•</span>
-              <span className="flex items-center gap-1">
-                <MapPin className="h-3 w-3 text-slate-400" aria-hidden="true" />
-                {station.city}
-              </span>
-              <span aria-hidden="true">•</span>
-              <span className="flex items-center gap-1">
-                <Clock className="h-3 w-3 text-slate-400" aria-hidden="true" />
-                Updated {minutesAgo} min ago
-              </span>
-            </div>
+    <section aria-labelledby="aqi-hero-heading" className="space-y-3">
+      {/* Top Heading Row */}
+      <div className="flex items-center justify-between">
+        <h1 id="aqi-hero-heading" className="text-xl font-semibold text-white tracking-tight">
+          {station.city} Overview
+        </h1>
+        <span className="text-xs text-[#8f9691]">
+          {station.name} • {minutesAgo}m ago
+        </span>
+      </div>
 
-            <div className="flex items-baseline gap-3">
-              <h1 id="aqi-hero-heading" className="text-4xl md:text-5xl font-extrabold text-white tracking-tight">
-                {aqi}
-              </h1>
-              <div className="flex flex-col">
-                <span className={`text-xl md:text-2xl font-bold tracking-tight uppercase ${theme.text}`}>
-                  {category}
-                </span>
-                <span className="text-xs text-slate-400">
-                  Indian NAQI Standard (0–500 scale)
-                </span>
+      {/* 3-Card Bento Row (Inspired by Reference Layout) */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5" aria-live="polite" aria-atomic="true">
+        {/* Card 1: Current AQI Level */}
+        <div className="rounded-2xl border border-[#262a27] bg-[#171918] p-4 flex flex-col justify-between gap-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <div className="h-8 w-8 rounded-full bg-[#232724] flex items-center justify-center">
+                <Wind className="h-4 w-4 text-[#9be564]" aria-hidden="true" />
+              </div>
+              <div className="leading-tight">
+                <span className="text-xs font-medium text-[#d4dad6] block">Current Air</span>
+                <span className="text-[11px] text-[#8f9691] uppercase">{dominantPollutant} dominant</span>
               </div>
             </div>
 
-            <p className="text-sm text-slate-300 leading-relaxed">
-              <strong className="text-slate-100">{dominantPollutant.toUpperCase()}</strong> is the dominant pollutant at {station.name}.
-            </p>
-
-            <div className="flex flex-wrap items-center gap-3 pt-1 text-xs text-slate-400">
-              <span>Source: <strong className="text-slate-300">{dataSource}</strong></span>
-              <span aria-hidden="true">•</span>
-              <span>Nearest station: <strong className="text-slate-300">~{station.distanceKm ?? 2.1} km away</strong></span>
+            {/* Accessible Circular Meter */}
+            <div
+              role="meter"
+              aria-label="Indian National Air Quality Index meter"
+              aria-valuemin={0}
+              aria-valuemax={AQI_THRESHOLDS.MAX_SCALE}
+              aria-valuenow={cappedAqi}
+              aria-valuetext={`${aqi} — ${category} air quality in ${station.city}`}
+              className="relative h-14 w-14 flex items-center justify-center shrink-0"
+            >
+              <svg className="h-14 w-14 -rotate-90" viewBox="0 0 64 64" aria-hidden="true">
+                <circle
+                  cx="32"
+                  cy="32"
+                  r={radius}
+                  stroke="#262a27"
+                  strokeWidth="5"
+                  fill="transparent"
+                />
+                <circle
+                  cx="32"
+                  cy="32"
+                  r={radius}
+                  stroke={categoryColor}
+                  strokeWidth="5"
+                  strokeDasharray={circumference}
+                  strokeDashoffset={strokeDashoffset}
+                  strokeLinecap="round"
+                  fill="transparent"
+                />
+              </svg>
+              <span className="absolute text-xs font-bold text-white font-mono" aria-hidden="true">
+                {aqi}
+              </span>
             </div>
           </div>
 
-          {/* Right: Accessible Radial Meter */}
-          <div
-            role="meter"
-            aria-label="Indian National Air Quality Index meter"
-            aria-valuemin={0}
-            aria-valuemax={AQI_THRESHOLDS.MAX_SCALE}
-            aria-valuenow={cappedAqi}
-            aria-valuetext={`${aqi} — ${category} air quality in ${station.city}`}
-            className="relative flex items-center justify-center shrink-0 self-center md:self-auto"
-          >
-            <svg className="w-40 h-40 -rotate-135 transform" viewBox="0 0 160 160" aria-hidden="true">
-              <circle
-                cx="80"
-                cy="80"
-                r={radius}
-                stroke="#1e293b"
-                strokeWidth={strokeWidth}
-                strokeDasharray={`${circumference * 0.75} ${circumference * 0.25}`}
-                strokeLinecap="round"
-                fill="transparent"
-              />
-              <circle
-                cx="80"
-                cy="80"
-                r={radius}
-                stroke={categoryColor}
-                strokeWidth={strokeWidth}
-                strokeDasharray={circumference}
-                strokeDashoffset={strokeDashoffset}
-                strokeLinecap="round"
-                fill="transparent"
-                className="transition-all duration-700 ease-out"
-              />
-            </svg>
+          <div className={`rounded-full px-4 py-2 flex items-center justify-between ${getPillStyle(category)}`}>
+            <span className="text-2xl font-bold font-mono tracking-tight">{aqi}</span>
+            <span className="text-xs font-bold uppercase tracking-wider">{category}</span>
+          </div>
+        </div>
 
-            <div className="absolute inset-0 flex flex-col items-center justify-center text-center" aria-hidden="true">
-              <span className="text-2xl font-black text-white font-mono tracking-tight">
-                {aqi}
+        {/* Card 2: Indoor vs Outdoor PM2.5 Dual Capsule */}
+        <div className="rounded-2xl border border-[#262a27] bg-[#171918] p-4 flex flex-col justify-between gap-4">
+          <div className="flex items-center justify-between">
+            <div className="leading-tight">
+              <span className="text-xs font-medium text-[#d4dad6] block">PM2.5 Exposure</span>
+              <span className="text-[11px] text-[#8f9691]">
+                {hasAirPurifier ? 'HEPA Filtered Indoors' : 'Natural Infiltration'}
               </span>
-              <span className={`text-[11px] font-bold uppercase tracking-wider ${theme.text}`}>
-                {category}
+            </div>
+            <span className="text-[10px] font-mono text-[#8f9691] uppercase">µg/m³</span>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <div className="rounded-full bg-[#9be564] text-[#0e100f] px-3.5 py-2 flex items-center justify-between">
+              <span className="text-xl font-bold font-mono">{indoorPm25}</span>
+              <span className="text-[10px] font-semibold leading-tight text-right">
+                Indoor
+                <span className="block opacity-75">est.</span>
+              </span>
+            </div>
+            <div className="rounded-full bg-[#7e469c] text-white px-3.5 py-2 flex items-center justify-between">
+              <span className="text-xl font-bold font-mono">{Math.round(outdoorPm25)}</span>
+              <span className="text-[10px] font-semibold leading-tight text-right">
+                Outdoor
+                <span className="block opacity-75">live</span>
               </span>
             </div>
           </div>
         </div>
 
-        {/* Calm, Authoritative Emergency Mode Warning (if severe) */}
-        {isSevere && (
-          <div className="mt-6 pt-5 border-t border-slate-800/80" role="region" aria-label="Severe Air Quality Advisory">
-            <div className="rounded-xl border border-rose-900/60 bg-rose-950/30 p-4 space-y-3">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="flex items-start gap-2.5">
-                  <ShieldAlert className="h-4 w-4 text-rose-400 shrink-0 mt-0.5" aria-hidden="true" />
-                  <div>
-                    <h2 className="text-sm font-bold text-rose-200">
-                      Severe Air Quality Advisory
-                    </h2>
-                    <p className="text-xs text-rose-300/90 mt-0.5 leading-relaxed">
-                      Outdoor activity should be minimized. Follow current official guidance.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2 shrink-0">
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="primary"
-                    onClick={onViewPlan}
-                    className="text-xs bg-rose-500 hover:bg-rose-400 text-slate-950"
-                  >
-                    See Today&apos;s Safety Plan
-                    <ArrowRight className="h-3.5 w-3.5 ml-1" aria-hidden="true" />
-                  </Button>
-                  <a
-                    href="https://cpcb.nic.in/grap-action-plan/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-rose-800 text-xs text-rose-300 hover:bg-rose-900/40 transition-colors"
-                  >
-                    Official Guidance
-                    <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                  </a>
-                </div>
+        {/* Card 3: Today's Estimated Commute Impact */}
+        <div className="rounded-2xl border border-[#262a27] bg-[#171918] p-4 flex flex-col justify-between gap-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <div className="h-8 w-8 rounded-full bg-[#9be564] flex items-center justify-center">
+                <Leaf className="h-4 w-4 text-[#0e100f]" aria-hidden="true" />
               </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 text-xs text-slate-300">
-                <div className="flex items-center gap-2 rounded-lg bg-slate-900/60 p-2 border border-slate-800">
-                  <span className="h-1.5 w-1.5 rounded-full bg-rose-400 shrink-0" aria-hidden="true" />
-                  <span>Avoid strenuous outdoor exercise</span>
-                </div>
-                <div className="flex items-center gap-2 rounded-lg bg-slate-900/60 p-2 border border-slate-800">
-                  <span className="h-1.5 w-1.5 rounded-full bg-rose-400 shrink-0" aria-hidden="true" />
-                  <span>Prefer lower-emission transit (Metro)</span>
-                </div>
-                <div className="flex items-center gap-2 rounded-lg bg-slate-900/60 p-2 border border-slate-800">
-                  <span className="h-1.5 w-1.5 rounded-full bg-rose-400 shrink-0" aria-hidden="true" />
-                  <span>Keep indoor air clean &amp; windows sealed</span>
-                </div>
+              <div className="leading-tight">
+                <span className="text-xs font-medium text-[#d4dad6] block">Metro Switch</span>
+                <span className="text-[11px] text-[#8f9691]">Est. daily impact</span>
               </div>
             </div>
+
+            <button
+              type="button"
+              onClick={onViewTrips ?? onViewPlan}
+              className="inline-flex items-center gap-1 rounded-full border border-[#2f3531] px-3 py-1 text-[11px] font-medium text-[#d4dad6] hover:border-[#9be564] hover:text-white transition-colors cursor-pointer"
+            >
+              Details
+              <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+            </button>
           </div>
-        )}
+
+          <div className="flex items-baseline justify-between pt-1">
+            <div>
+              <span className="text-2xl font-bold text-white font-mono">~{co2AvoidedKg}</span>
+              <span className="text-xs text-[#8f9691] ml-1">kg CO₂ avoided</span>
+            </div>
+            <span className="text-sm font-semibold text-[#9be564] font-mono">₹{savingsINR} saved</span>
+          </div>
+        </div>
       </div>
+
+      {/* Minimal Severe Strip (Only when AQI >= 400) */}
+      {isSevere && (
+        <div
+          role="region"
+          aria-label="Severe Air Quality Advisory"
+          className="rounded-2xl border border-[#7e469c]/60 bg-[#7e469c]/15 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs"
+        >
+          <div className="flex items-center gap-2 text-white">
+            <ShieldAlert className="h-4 w-4 text-[#d8b4fe] shrink-0" aria-hidden="true" />
+            <span className="font-medium">Severe smog active — minimize outdoor activity.</span>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onViewPlan}
+              className="rounded-full bg-[#9be564] text-[#0e100f] px-3 py-1 text-[11px] font-semibold hover:opacity-90 transition-opacity cursor-pointer"
+            >
+              Safety Plan
+            </button>
+            <a
+              href="https://cpcb.nic.in/grap-action-plan/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="rounded-full border border-[#3a3f3b] px-3 py-1 text-[11px] text-[#d4dad6] hover:text-white transition-colors"
+            >
+              CPCB Advisory
+            </a>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

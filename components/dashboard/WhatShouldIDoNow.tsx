@@ -11,11 +11,8 @@ import {
   ShieldCheck,
   ChevronDown,
   ChevronUp,
-  Leaf,
-  IndianRupee,
-  ArrowRight,
+  ArrowUpRight,
 } from 'lucide-react';
-import { Button } from '@/components/ui/Button';
 
 interface WhatShouldIDoNowProps {
   actions: CleanAirAction[];
@@ -26,19 +23,18 @@ interface WhatShouldIDoNowProps {
 
 export function WhatShouldIDoNow({ actions, aqi, profile, onNavigateTab }: WhatShouldIDoNowProps) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
-
   const topActions = actions.slice(0, 3);
 
   const getActionIcon = (category: string) => {
     switch (category) {
       case 'commute':
-        return <Train className="h-4 w-4 text-cyan-400" aria-hidden="true" />;
+        return <Train className="h-4 w-4 text-[#9be564]" aria-hidden="true" />;
       case 'outdoor_activity':
-        return <Home className="h-4 w-4 text-emerald-400" aria-hidden="true" />;
+        return <Home className="h-4 w-4 text-[#9be564]" aria-hidden="true" />;
       case 'indoor_environment':
-        return <Wind className="h-4 w-4 text-amber-400" aria-hidden="true" />;
+        return <Wind className="h-4 w-4 text-[#eab308]" aria-hidden="true" />;
       default:
-        return <ShieldCheck className="h-4 w-4 text-cyan-400" aria-hidden="true" />;
+        return <ShieldCheck className="h-4 w-4 text-[#9be564]" aria-hidden="true" />;
     }
   };
 
@@ -46,96 +42,43 @@ export function WhatShouldIDoNow({ actions, aqi, profile, onNavigateTab }: WhatS
     switch (priority) {
       case 'critical':
         return (
-          <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-rose-950 text-rose-300 border border-rose-800">
+          <span className="text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-[#7e469c]/30 text-[#e9d5ff] border border-[#7e469c]/50">
             Critical
           </span>
         );
       case 'high':
         return (
-          <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-orange-950 text-orange-300 border border-orange-800">
-            High Priority
-          </span>
-        );
-      case 'medium':
-        return (
-          <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-cyan-950 text-cyan-300 border border-cyan-800">
-            Recommended
+          <span className="text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-[#eab308]/20 text-[#fde047] border border-[#eab308]/40">
+            High
           </span>
         );
       default:
         return (
-          <span className="text-[10px] font-medium uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">
-            Consider
+          <span className="text-[10px] font-medium px-2.5 py-0.5 rounded-full bg-[#232724] text-[#d4dad6]">
+            Recommended
           </span>
         );
     }
   };
 
-  const getActionCTA = (action: CleanAirAction) => {
-    if (action.category === 'commute') {
-      return (
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          onClick={() => onNavigateTab('trips')}
-          className="text-xs border-slate-700 hover:border-cyan-500 text-cyan-300"
-        >
-          Compare Trip Options
-          <ArrowRight className="h-3 w-3 ml-1" aria-hidden="true" />
-        </Button>
-      );
-    }
-    if (action.category === 'indoor_environment') {
-      return (
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          onClick={() => onNavigateTab('indoor')}
-          className="text-xs border-slate-700 hover:border-cyan-500 text-cyan-300"
-        >
-          Improve Indoor Air
-          <ArrowRight className="h-3 w-3 ml-1" aria-hidden="true" />
-        </Button>
-      );
-    }
-    return (
-      <Button
-        type="button"
-        size="sm"
-        variant="outline"
-        onClick={() => onNavigateTab('plan')}
-        className="text-xs border-slate-700 hover:border-cyan-500 text-cyan-300"
-      >
-        See Today&apos;s Plan
-        <ArrowRight className="h-3 w-3 ml-1" aria-hidden="true" />
-      </Button>
-    );
+  const getTargetTab = (category: string): NavTabId => {
+    if (category === 'commute') return 'trips';
+    if (category === 'indoor_environment') return 'indoor';
+    return 'plan';
   };
 
   return (
     <section aria-labelledby="what-to-do-heading" className="space-y-3">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-1">
-        <div>
-          <span className="text-[11px] font-bold text-cyan-400 uppercase tracking-wider">
-            ACTION OVER ANALYTICS
-          </span>
-          <h2 id="what-to-do-heading" className="text-xl font-bold text-white tracking-tight">
-            What Should I Do Now?
-          </h2>
-        </div>
-
-        <div className="flex items-center gap-2 text-xs text-slate-400">
-          <span>Based on AQI {aqi}</span>
-          <span aria-hidden="true">•</span>
-          <span className="capitalize">{profile.occupation.replace('_', ' ')} routine</span>
-          <span aria-hidden="true">•</span>
-          <span>Current hour</span>
-        </div>
+      <div className="flex items-center justify-between gap-2">
+        <h2 id="what-to-do-heading" className="text-sm font-semibold text-white">
+          What Should I Do Now?
+        </h2>
+        <span className="text-xs text-[#8f9691] capitalize">
+          AQI {aqi} • {profile.occupation.replace('_', ' ')}
+        </span>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
         {topActions.map((action, index) => {
           const isExpanded = expandedId === action.id;
           const panelId = `action-why-${action.id}`;
@@ -143,15 +86,13 @@ export function WhatShouldIDoNow({ actions, aqi, profile, onNavigateTab }: WhatS
           return (
             <div
               key={action.id}
-              className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 flex flex-col justify-between transition-all hover:border-slate-700 hover:bg-slate-900/80"
+              className="rounded-2xl border border-[#262a27] bg-[#171918] p-4 flex flex-col justify-between gap-3"
             >
-              <div className="space-y-3">
+              <div className="space-y-2.5">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-mono font-bold text-slate-400">
-                      0{index + 1}
-                    </span>
-                    <div className="p-1 rounded-lg bg-slate-800 text-slate-300">
+                    <span className="text-[11px] font-mono text-[#636a65]">0{index + 1}</span>
+                    <div className="h-7 w-7 rounded-full bg-[#232724] flex items-center justify-center">
                       {getActionIcon(action.category)}
                     </div>
                   </div>
@@ -159,31 +100,29 @@ export function WhatShouldIDoNow({ actions, aqi, profile, onNavigateTab }: WhatS
                 </div>
 
                 <div>
-                  <h3 className="text-base font-bold text-white leading-snug">
+                  <h3 className="text-sm font-semibold text-white leading-snug">
                     {action.title}
                   </h3>
-                  <p className="text-xs text-slate-300 mt-1 leading-relaxed">
+                  <p className="text-xs text-[#a4aba6] mt-1 leading-relaxed line-clamp-2">
                     {action.recommendedAction}
                   </p>
                 </div>
 
                 {action.estimatedImpact && (
-                  <div className="flex flex-wrap gap-2 text-[11px] pt-1">
+                  <div className="flex flex-wrap gap-1.5 text-[11px]">
                     {action.estimatedImpact.co2ReductionKg !== undefined && (
-                      <span className="inline-flex items-center gap-1 rounded bg-slate-800 px-2 py-0.5 text-emerald-300 font-medium">
-                        <Leaf className="h-3 w-3" aria-hidden="true" />
+                      <span className="rounded-full bg-[#9be564]/15 text-[#9be564] px-2.5 py-0.5 font-medium">
                         ↓ ~{action.estimatedImpact.co2ReductionKg} kg CO₂
                       </span>
                     )}
                     {action.estimatedImpact.costSavingsINR !== undefined && (
-                      <span className="inline-flex items-center gap-1 rounded bg-slate-800 px-2 py-0.5 text-amber-300 font-medium">
-                        <IndianRupee className="h-3 w-3" aria-hidden="true" />
-                        ~₹{action.estimatedImpact.costSavingsINR} saved
+                      <span className="rounded-full bg-[#232724] text-[#d4dad6] px-2.5 py-0.5 font-medium">
+                        ₹{action.estimatedImpact.costSavingsINR} saved
                       </span>
                     )}
                     {action.estimatedImpact.exposureReductionPercent !== undefined && (
-                      <span className="inline-flex items-center gap-1 rounded bg-slate-800 px-2 py-0.5 text-cyan-300 font-medium">
-                        ↓ {action.estimatedImpact.exposureReductionPercent}% inhalation
+                      <span className="rounded-full bg-[#232724] text-[#d4dad6] px-2.5 py-0.5 font-medium">
+                        ↓ {action.estimatedImpact.exposureReductionPercent}% exposure
                       </span>
                     )}
                   </div>
@@ -192,33 +131,31 @@ export function WhatShouldIDoNow({ actions, aqi, profile, onNavigateTab }: WhatS
                 {isExpanded && (
                   <div
                     id={panelId}
-                    className="pt-3 border-t border-slate-800/80 space-y-2 text-xs text-slate-400 animate-in fade-in duration-200"
+                    className="pt-2.5 border-t border-[#262a27] space-y-1.5 text-xs text-[#a4aba6] animate-in fade-in duration-150"
                   >
-                    <div>
-                      <strong className="text-slate-200">Why this matters:</strong>
-                      <p className="mt-0.5 text-slate-300 leading-relaxed">
-                        {action.scientificReasoning}
-                      </p>
-                    </div>
-
-                    {action.alternativeToAvoid && (
-                      <div className="text-[11px] text-slate-400">
-                        <span className="text-rose-400 font-semibold">Avoid:</span> {action.alternativeToAvoid}
-                      </div>
-                    )}
+                    <p>
+                      <strong className="text-white">Why this matters:</strong> {action.scientificReasoning}
+                    </p>
                   </div>
                 )}
               </div>
 
-              <div className="pt-4 mt-2 border-t border-slate-800/60 flex items-center justify-between">
-                {getActionCTA(action)}
+              <div className="pt-2.5 border-t border-[#262a27] flex items-center justify-between text-xs">
+                <button
+                  type="button"
+                  onClick={() => onNavigateTab(getTargetTab(action.category))}
+                  className="inline-flex items-center gap-1 text-white hover:text-[#9be564] font-medium transition-colors cursor-pointer"
+                >
+                  <span>Open</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
 
                 <button
                   type="button"
                   aria-expanded={isExpanded}
                   aria-controls={panelId}
                   onClick={() => setExpandedId(isExpanded ? null : action.id)}
-                  className="text-xs text-slate-400 hover:text-slate-200 inline-flex items-center gap-0.5 cursor-pointer"
+                  className="text-[#8f9691] hover:text-white inline-flex items-center gap-0.5 cursor-pointer"
                 >
                   {isExpanded ? (
                     <>
